@@ -1,9 +1,9 @@
 # Regelboek — Mymmo Componenten (`wp-plugin/mymmo-cards`)
 
 Voor wie hier een component bouwt of aanpast. Claude Code leest dit vanzelf zodra
-er in deze map gewerkt wordt. De regels van de repo (`claude.md` in de hoofdmap)
-gelden ook, in het bijzonder de **bestand-editingprocedure** en het blok
-"Componenten — mymmo-cards".
+er in deze map gewerkt wordt. Dit project (`Nico-Mymmo/mymmo-componenten`) bevat
+enkel deze plugin; de Operations Manager staat in een ander, afgesloten project
+en heb je hier niet nodig.
 
 ## Met wie je praat
 
@@ -76,9 +76,10 @@ tegen):
 - **de vangrails zelf**: de huisstijl, de controle, de uitzonderingen, de bewaking,
   het automatisch bijwerken, het bouwscript en dit regelboek. Wil iemand een regel
   anders, stel het voor (zie "Aanscherpen");
-- **alles buiten deze map**: de Worker (`src/`), de andere plugins, migraties, de
-  pagina's in `public/`. Heeft een component daar iets nodig, zet het dan op een
-  APARTE branch, zodat het component zelf niet hoeft te wachten.
+- **alles buiten deze map**: de workflows (`.github/`), de controle
+  (`wp-plugin/huisstijl/`) en het bouwscript. Heeft een component iets nodig van
+  de Operations Manager (die staat in een ander project), dan is dat een vraag
+  voor Nico.
 
 Raakt een vraag iets buiten deze map, zeg dan vooraf (in gewone taal) dat dat deel
 op Nico wacht, in plaats van het er stil bij te doen.
@@ -130,10 +131,10 @@ toch Node, draai dan ook de controle zelf (stap 4): dat spaart een ronde.
    binnenhalen**; zeg dat ze daarop klikken.
 8. **Staat het er na 10 minuten niet**, kijk dan op GitHub. Dat kan zonder
    aanmelding, maar hoogstens 60 keer per uur, dus zuinig:
-   - `curl -s https://api.github.com/repos/Nico-Mymmo/forminator-odoo-sync/commits/$(git rev-parse HEAD)/check-runs`
+   - `curl -s https://api.github.com/repos/Nico-Mymmo/mymmo-componenten/commits/$(git rev-parse HEAD)/check-runs`
      → per controle `name`, `status`, `conclusion` en `id`.
    - Bij `failure`:
-     `curl -s https://api.github.com/repos/Nico-Mymmo/forminator-odoo-sync/check-runs/<id>/annotations`
+     `curl -s https://api.github.com/repos/Nico-Mymmo/mymmo-componenten/check-runs/<id>/annotations`
      → de meldingen, met bestand, regel en wat er in de plaats moet.
 
    | Melding | Wat je doet |
@@ -143,11 +144,21 @@ toch Node, draai dan ook de controle zelf (stap 4): dat spaart een ronde.
    | "Nieuw versienummer nodig" | versie ophogen, stempel opnieuw, pushen |
    | "Niet op de site" met een review die vereist is | de branch raakt iets buiten het terrein: dat wacht op Nico. Zeg het in een zin. |
    | na 5 minuten nog geen enkele controle | de branch heet niet `component/...`, of GitHub hapert. Zeg dat Nico het bekijkt. |
+   | "Component uitgevallen" | het component loopt stuk bij het laden; de rest van de site draait. Herstel het, versie +0.0.1, review en stempel opnieuw, pushen. |
+   | "Site antwoordt niet" | de site ligt mogelijk plat door deze versie. Zeg het METEEN, in een zin, en dat Nico moet terugdraaien (zie hieronder). Probeer niet zelf verder. |
 
    Pas als je het niet kan oplossen, zeg je het tegen hem (zie "Zo praat je met
    hem").
 9. **De volgende aanpassing** aan hetzelfde component: dezelfde branch, terug naar
    stap 1 ("verder werken").
+
+**Terugdraaien.** Doet een versie op de site iets stuk, dan zet Nico de vorige
+goede versie terug met een knop (GitHub, Actions, "Terugdraaien"; zie
+`.github/workflows/terugdraaien.yml`). Enkele minuten later draaien de sites weer
+de componenten van toen, onder een nieuw nummer. Begin daarna met
+`git fetch origin` en `git merge origin/master`: wat teruggedraaid is, staat dan
+niet meer in de plugin, en je werk aan dat component begint opnieuw vanaf de
+branch waar het stond.
 
 Een **testpagina** is een conceptpagina (of een privépagina) op de site waar het
 component komt -- meestal syndicoach.be. Bezoekers zien ze niet. Het nieuwe blok
@@ -236,7 +247,7 @@ waarden:
 | Gedrag op de pagina, alleen als het moet (`view_script`) | `assets/js/mymmo-<naam>.js` |
 | Geometrie en gedrag | `assets/css/mymmo-<naam>.css` |
 | Enkel hulpmiddelen in de editor (handvatten, selectie) | `assets/css/mymmo-<naam>-editor.css` |
-| Aanmelden | `require_once` + `::init()` in `mymmo-cards.php` |
+| Aanmelden | een regel in de lijst `mymmo_cards_componenten()` in `mymmo-cards.php` (bestand => klasse). Geen eigen `require_once`: de lijst laadt en start elk component apart, zodat een fout in het ene de rest niet meesleurt. |
 
 - De stylesheet hangt af van de huisstijl:
   `wp_register_style('mymmo-<naam>', ..., [Mymmo_Cards_Huisstijl::HANDLE], MYMMO_CARDS_VERSION)`.
