@@ -33,6 +33,17 @@
  *     `identical`). Een workflow die vanuit een eigen branch een release maakt,
  *     valt daarop af.
  *
+ * EN DE ZIP ZELF WORDT NAGEKEKEN (sinds 1.17.6, nakijken()). De drie regels
+ * hierboven zeggen iets over het LABEL van de release, niet over wat er in de
+ * zip zit: wie schrijfrechten heeft, kan de workflow op een eigen branch een
+ * release laten maken op een commit van master, met een zip naar keuze eraan,
+ * of de zip van een bestaande release vervangen. Daarom vergelijkt de site, na
+ * het uitpakken en voor het installeren, ELK bestand met wat er op die commit
+ * van master in `wp-plugin/mymmo-cards` staat (de blob-id's van git). Een
+ * bestand te veel, te weinig of met andere inhoud: de update gaat niet door en
+ * de huidige versie blijft staan. Zo komt er enkel op een site wat op master
+ * staat, en master is beschermd door de ruleset en CODEOWNERS.
+ *
  * Bijwerken gebeurt in WP-CRON, net als de automatische updates van WordPress
  * zelf: buiten cron zet de upgrader een actieve plugin eerst UIT, en hier is
  * geen browser die ze daarna weer aanzet.
@@ -71,6 +82,7 @@ final class Mymmo_Cards_Updates {
         add_filter('update_plugins_github.com', [self::class, 'versie'], 10, 3);
         add_filter('plugins_api', [self::class, 'details'], 10, 3);
         add_filter('auto_update_plugin', [self::class, 'automatisch'], 10, 2);
+        add_filter('upgrader_source_selection', [self::class, 'nakijken'], 10, 4);
         add_action(self::CRON, [self::class, 'bijwerken']);
         add_action('init', [self::class, 'plan']);
         add_action('rest_api_init', [self::class, 'routes']);
@@ -94,7 +106,7 @@ final class Mymmo_Cards_Updates {
      * De nieuwste geldige release, of null. Een uur bewaard; bij een storing
      * een kwartier, zodat een site niet elke paginaweergave GitHub vraagt.
      *
-     * @return array{versie:string,zip:string,url:string,notities:string}|null
+     * @return array{versie:string,zip:string,url:string,notities:string,tag:string,commit:string}|null
      */
     public static function release(bool $vers = false): ?array {
         if (!$vers) {
@@ -151,9 +163,14 @@ final class Mymmo_Cards_Updates {
         // De nieuwste moet op master staan. Staat ze er niet op, dan nemen we
         // NIETS -- niet de op een na nieuwste: wie een release van buiten master
         // ziet, hoort te gaan kijken, niet stil een oudere te krijgen.
-        if ($beste !== null && !self::op_master($beste['tag'])) {
-            error_log('[mymmo-cards] release ' . $beste['tag'] . ' staat niet op master; genegeerd.');
-            $beste = null;
+        if ($beste !== null) {
+            $commit = self::op_master($beste['tag']);
+            if ($commit === null) {
+                error_log('[mymmo-cards] release ' . $beste['tag'] . ' staat niet op master; genegeerd.');
+                $beste = null;
+            } else {
+                $beste['commit'] = $commit;
+            }
         }
 
         set_site_transient(self::CACHE, $beste ?? ['versie' => ''], HOUR_IN_SECONDS - MINUTE_IN_SECONDS);
@@ -161,11 +178,141 @@ final class Mymmo_Cards_Updates {
         return $beste;
     }
 
-    private static function op_master(string $tag): bool {
+    /**
+     * De commit van de tag, als die op master staat; anders null. Staat de tag
+     * op master (`identical` of `behind`), dan is de gemeenschappelijke
+     * voorouder van master en de tag de commit van de tag zelf.
+     */
+    private static function op_master(string $tag): ?string {
         $vergelijking = self::github('compare/master...' . rawurlencode($tag));
 
-        return is_array($vergelijking)
-            && in_array($vergelijking['status'] ?? '', ['identical', 'behind'], true);
+        if (!is_array($vergelijking)
+            || !in_array($vergelijking['status'] ?? '', ['identical', 'behind'], true)) {
+            return null;
+        }
+
+        $commit = (string) ($vergelijking['merge_base_commit']['sha'] ?? '');
+
+        return preg_match('/^[0-9a-f]{40}$/', $commit) ? $commit : null;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // De zip nakijken voor ze geinstalleerd wordt
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * `upgrader_source_selection`: de zip is uitgepakt, nog niet geinstalleerd.
+     * Geldt voor elke weg waarlangs WordPress deze plugin bijwerkt (het
+     * uurlijkse kijken, "Nu binnenhalen", Updates in wp-admin).
+     *
+     * @param mixed $bron  de uitgepakte map, of een WP_Error van een eerdere filter
+     * @param mixed $kopie
+     * @param mixed $upgrader
+     * @param mixed $extra
+     * @return mixed de map, of een WP_Error: dan stopt de update
+     */
+    public static function nakijken($bron, $kopie = null, $upgrader = null, $extra = []) {
+        if (is_wp_error($bron) || !is_string($bron)
+            || !is_array($extra) || ($extra['plugin'] ?? '') !== self::basis()) {
+            return $bron;
+        }
+
+        // Wat net gekozen is om te installeren (bijwerken() en nu_bijwerken()
+        // vroegen het vers op). Zonder commit erbij: opnieuw vragen.
+        $release = self::release();
+        if ($release === null || ($release['commit'] ?? '') === '') {
+            $release = self::release(true);
+        }
+        if ($release === null || ($release['commit'] ?? '') === '') {
+            return self::geweigerd('GitHub zegt niet welke versie op master staat.');
+        }
+
+        $verschil = self::verschil($bron, (string) $release['commit']);
+        if ($verschil !== null) {
+            return self::geweigerd($verschil);
+        }
+
+        return $bron;
+    }
+
+    private static function geweigerd(string $reden): WP_Error {
+        error_log('[mymmo-cards] update geweigerd: ' . $reden);
+
+        return new WP_Error(
+            'mymmo_cards_niet_master',
+            'Mymmo Componenten is niet bijgewerkt: de zip komt niet overeen met wat op master staat. ' . $reden
+        );
+    }
+
+    /**
+     * Vergelijkt de uitgepakte map met `wp-plugin/mymmo-cards` op die commit.
+     * Null = precies gelijk; anders wat er niet klopt.
+     *
+     * Het bouwscript laat het regelboek (CLAUDE.md), `edit_*.py`-restanten en
+     * `*.bak` uit de zip: die mogen ontbreken. Verder mag er niets ontbreken en
+     * niets bij komen.
+     */
+    private static function verschil(string $map, string $commit): ?string {
+        $ouder = self::github('contents/wp-plugin?ref=' . $commit);
+        $boom_id = '';
+        foreach (is_array($ouder) ? $ouder : [] as $rij) {
+            if (is_array($rij) && ($rij['name'] ?? '') === self::SLUG && ($rij['type'] ?? '') === 'dir') {
+                $boom_id = (string) ($rij['sha'] ?? '');
+            }
+        }
+        if (!preg_match('/^[0-9a-f]{40}$/', $boom_id)) {
+            return 'GitHub gaf de map van de plugin op master niet.';
+        }
+
+        $boom = self::github('git/trees/' . $boom_id . '?recursive=1');
+        if (!is_array($boom) || !is_array($boom['tree'] ?? null) || !empty($boom['truncated'])) {
+            return 'GitHub gaf de lijst van bestanden op master niet (volledig).';
+        }
+
+        $verwacht = [];
+        foreach ($boom['tree'] as $rij) {
+            if (is_array($rij) && ($rij['type'] ?? '') === 'blob') {
+                $verwacht[(string) ($rij['path'] ?? '')] = (string) ($rij['sha'] ?? '');
+            }
+        }
+
+        $map = rtrim(str_replace('\\', '/', $map), '/');
+        if (!is_dir($map)) {
+            return 'De uitgepakte map is er niet.';
+        }
+
+        $gezien = [];
+        $bestanden = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($map, FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($bestanden as $bestand) {
+            $vol = str_replace('\\', '/', $bestand->getPathname());
+            $pad = ltrim(substr($vol, strlen($map)), '/');
+            if (!$bestand->isFile() || $bestand->isLink()) {
+                return 'In de zip zit iets dat geen gewoon bestand is: ' . $pad . '.';
+            }
+            if (!isset($verwacht[$pad])) {
+                return 'In de zip zit een bestand dat niet op master staat: ' . $pad . '.';
+            }
+            $inhoud = file_get_contents($vol);
+            if ($inhoud === false
+                || sha1('blob ' . strlen($inhoud) . "\0" . $inhoud) !== $verwacht[$pad]) {
+                return 'Een bestand in de zip heeft andere inhoud dan op master: ' . $pad . '.';
+            }
+            $gezien[$pad] = true;
+        }
+
+        foreach (array_keys($verwacht) as $pad) {
+            $naam = basename($pad);
+            if (isset($gezien[$pad]) || $pad === 'CLAUDE.md'
+                || preg_match('/^edit_.*\.py/i', $naam) || preg_match('/\.bak$/i', $naam)) {
+                continue;
+            }
+
+            return 'In de zip ontbreekt een bestand dat op master staat: ' . $pad . '.';
+        }
+
+        return null;
     }
 
     /** @return mixed het gedecodeerde antwoord, of null */
@@ -267,9 +414,10 @@ final class Mymmo_Cards_Updates {
     /**
      * Twee publieke routes:
      *
-     *   GET  /wp-json/mymmo-cards/v1/versie   welke versie draait hier. Zo kan
-     *        Claude nakijken of een component op de site staat, zonder in te
-     *        loggen. Het nummer staat al in elke ?ver= van de stylesheets.
+     *   GET  /wp-json/mymmo-cards/v1/versie   welke versie draait hier, en
+     *        welke componenten uitvielen bij het laden. Zo kan Claude nakijken
+     *        of een component op de site staat, zonder in te loggen. Het nummer
+     *        staat al in elke ?ver= van de stylesheets.
      *   POST /wp-json/mymmo-cards/v1/kijk     kijk NU op GitHub. De workflow
      *        roept dit aan na een nieuwe release.
      *
@@ -289,7 +437,13 @@ final class Mymmo_Cards_Updates {
             'methods'             => 'GET',
             'permission_callback' => '__return_true',
             'callback'            => static function (): WP_REST_Response {
-                return new WP_REST_Response(['versie' => MYMMO_CARDS_VERSION], 200);
+                // "uitgevallen": componenten die bij het laden stukliepen (zie
+                // mymmo-cards.php). function_exists: na "Terugdraaien" kan een
+                // ouder hoofdbestand zonder die functie naast dit bestand staan.
+                return new WP_REST_Response([
+                    'versie'      => MYMMO_CARDS_VERSION,
+                    'uitgevallen' => function_exists('mymmo_cards_uitgevallen') ? mymmo_cards_uitgevallen() : [],
+                ], 200);
             },
         ]);
 

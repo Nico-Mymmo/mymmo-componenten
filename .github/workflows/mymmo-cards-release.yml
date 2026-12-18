@@ -111,7 +111,9 @@ jobs:
 
       # Pas als de site het nieuwe nummer ZEGT, staat het erop. Zichtbaar als
       # annotatie (zonder aanmelding te lezen, ook voor Claude), en rood als
-      # een site na tien minuten nog niet mee is.
+      # een site na tien minuten nog niet mee is, niet meer antwoordt, of zegt
+      # dat er een component uitviel bij het laden (mymmo-cards.php). Rood =
+      # kijken, en zo nodig "Terugdraaien" (terugdraaien.yml).
       - name: Staat het op de sites?
         run: |
           V="${{ steps.versie.outputs.versie }}"
@@ -122,22 +124,33 @@ jobs:
               HIER=$(curl -s --max-time 10 "$SITE/wp-json/mymmo-cards/v1/versie" | sed -n 's/.*"versie":"\([^"]*\)".*/\1/p')
               if [ "$HIER" = "$V" ]; then
                 echo "::notice title=Op de site::$SITE draait $V."
+                KAPOT=$(curl -s --max-time 10 "$SITE/wp-json/mymmo-cards/v1/versie" | sed -n 's/.*"uitgevallen":\[\([^]]*\)\].*/\1/p')
+                if [ -n "$KAPOT" ]; then
+                  echo "::error title=Component uitgevallen::Op $SITE laadt dit niet meer: $KAPOT. De rest van de site draait. Herstel het component en zet het opnieuw op de site, of draai terug (Actions, Terugdraaien)."
+                  echo "$SITE" >> kapot.txt
+                fi
               else
                 NOG="$NOG $SITE"
               fi
             done
             TE_DOEN="$NOG"
-            [ -z "$TE_DOEN" ] && exit 0
+            if [ -z "$TE_DOEN" ]; then
+              [ -s kapot.txt ] && exit 1
+              exit 0
+            fi
             sleep 15
           done
-          # Een site die geen versie noemt (de plugin staat er niet op, of de
-          # site is onbereikbaar), is een waarschuwing; een site met een
-          # OUDERE versie is rood.
+          # Een site die geen versie meer noemt, is ROOD (tot 1.17.5 een
+          # waarschuwing): beide sites draaien de plugin, dus geen antwoord
+          # betekent dat de site of de plugin plat ligt. Een site met een
+          # OUDERE versie is ook rood.
           FOUT=0
+          [ -s kapot.txt ] && FOUT=1
           for SITE in $TE_DOEN; do
             HIER=$(curl -s --max-time 10 "$SITE/wp-json/mymmo-cards/v1/versie" | sed -n 's/.*"versie":"\([^"]*\)".*/\1/p')
             if [ -z "$HIER" ]; then
-              echo "::warning title=Geen antwoord::$SITE noemt geen versie van Mymmo Componenten (niet geinstalleerd, of niet bereikbaar)."
+              echo "::error title=Site antwoordt niet::$SITE noemt geen versie van Mymmo Componenten meer. Kijk of de site nog werkt. Ligt ze plat door deze versie: draai terug (Actions, Terugdraaien). Haalt de site die niet zelf op, dan moet de plugin in wp-admin of bij de host uitgezet worden."
+              FOUT=1
             else
               echo "::error title=Niet op de site::$SITE draait na 10 minuten nog $HIER in plaats van $V. In de editor staat een melding met de knop 'Nu binnenhalen'; anders werkt de site zich binnen het uur zelf bij."
               FOUT=1

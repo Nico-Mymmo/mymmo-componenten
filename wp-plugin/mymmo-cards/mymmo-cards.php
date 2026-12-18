@@ -2,12 +2,12 @@
 /**
  * Plugin Name:       Mymmo Componenten
  * Description:       Bouwstenen voor de blok-editor: de kaartenstapel en de markeerstift. Elk component bezit geometrie en gedrag, nooit typografie -- de letter komt altijd uit het thema.
- * Version:           1.17.5
+ * Version:           1.17.6
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Mymmo
  * Text Domain:       mymmo-cards
- * Update URI:        https://github.com/Nico-Mymmo/forminator-odoo-sync
+ * Update URI:        https://github.com/Nico-Mymmo/mymmo-componenten
  *
  * ONTWERPUITGANGSPUNT
  * -------------------
@@ -107,7 +107,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('MYMMO_CARDS_VERSION', '1.17.5');
+define('MYMMO_CARDS_VERSION', '1.17.6');
 define('MYMMO_CARDS_FILE', __FILE__);
 define('MYMMO_CARDS_DIR', plugin_dir_path(__FILE__));
 define('MYMMO_CARDS_URL', plugin_dir_url(__FILE__));
@@ -117,35 +117,82 @@ require_once MYMMO_CARDS_DIR . 'includes/class-huisstijl.php';
 require_once MYMMO_CARDS_DIR . 'includes/class-bewaking.php';
 require_once MYMMO_CARDS_DIR . 'includes/class-updates.php';
 require_once MYMMO_CARDS_DIR . 'includes/class-nieuw.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-blocks.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-markering.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-knop.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-keien.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-stappen.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-getuigenissen.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-kostencalculator.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-faq.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-productfeature.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-productfeature-header.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-team.php';
-require_once MYMMO_CARDS_DIR . 'includes/class-team-overnemen.php';
+
+/**
+ * DE COMPONENTEN: bestand => klasse. Een nieuw component = een regel erbij.
+ *
+ * Elk component wordt APART geladen en gestart, in een eigen try. Loopt er een
+ * stuk (een fout die de syntaxcontrole niet ziet), dan valt enkel dat component
+ * uit: de rest van de site blijft draaien, en vooral het automatisch bijwerken
+ * (class-updates.php) blijft werken, zodat de site de herstelversie nog kan
+ * ophalen. Wat uitviel, staat in het foutenlogboek en in
+ * GET /wp-json/mymmo-cards/v1/versie ("uitgevallen"); de release kleurt dan rood.
+ *
+ * Niet alles is op te vangen: een fout die pas optreedt terwijl een blok op een
+ * pagina getekend wordt, of twee functies met dezelfde naam, raakt nog steeds
+ * de pagina. Daarvoor is er "Terugdraaien" (.github/workflows/terugdraaien.yml).
+ *
+ * @return array<string, string>
+ */
+function mymmo_cards_componenten(): array {
+    return [
+        'class-blocks.php'                => 'Mymmo_Cards_Blocks',
+        'class-markering.php'             => 'Mymmo_Cards_Markering',
+        'class-knop.php'                  => 'Mymmo_Cards_Knop',
+        'class-keien.php'                 => 'Mymmo_Cards_Keien',
+        'class-stappen.php'               => 'Mymmo_Cards_Stappen',
+        'class-getuigenissen.php'         => 'Mymmo_Cards_Getuigenissen',
+        'class-kostencalculator.php'      => 'Mymmo_Cards_Kostencalculator',
+        'class-faq.php'                   => 'Mymmo_Cards_Faq',
+        'class-productfeature.php'        => 'Mymmo_Cards_Productfeature',
+        'class-productfeature-header.php' => 'Mymmo_Cards_Productfeature_Header',
+        'class-team.php'                  => 'Mymmo_Cards_Team',
+        'class-team-overnemen.php'        => 'Mymmo_Cards_Team_Overnemen',
+    ];
+}
+
+/**
+ * Welke componenten uitvielen bij het laden of starten. Met een argument:
+ * eentje noteren.
+ *
+ * @return string[] de bestandsnamen
+ */
+function mymmo_cards_uitgevallen(?string $bestand = null, ?\Throwable $fout = null): array {
+    static $lijst = [];
+    if ($bestand !== null && !in_array($bestand, $lijst, true)) {
+        $lijst[] = $bestand;
+        error_log('[mymmo-cards] component ' . $bestand . ' is uitgevallen: '
+            . ($fout ? $fout->getMessage() . ' (' . basename($fout->getFile()) . ':' . $fout->getLine() . ')' : 'onbekende fout'));
+    }
+
+    return $lijst;
+}
+
+foreach (array_keys(mymmo_cards_componenten()) as $mymmo_cards_bestand) {
+    try {
+        require_once MYMMO_CARDS_DIR . 'includes/' . $mymmo_cards_bestand;
+    } catch (\Throwable $mymmo_cards_fout) {
+        mymmo_cards_uitgevallen($mymmo_cards_bestand, $mymmo_cards_fout);
+    }
+}
+unset($mymmo_cards_bestand, $mymmo_cards_fout);
 
 function mymmo_cards_bootstrap(): void {
+    // De kern: de huisstijl, de bewaking, het bijwerken en de meldingen.
     Mymmo_Cards_Huisstijl::init();
     Mymmo_Cards_Bewaking::init();
     Mymmo_Cards_Updates::init();
     Mymmo_Cards_Nieuw::init();
-    Mymmo_Cards_Blocks::init();
-    Mymmo_Cards_Markering::init();
-    Mymmo_Cards_Knop::init();
-    Mymmo_Cards_Keien::init();
-    Mymmo_Cards_Stappen::init();
-    Mymmo_Cards_Getuigenissen::init();
-    Mymmo_Cards_Kostencalculator::init();
-    Mymmo_Cards_Faq::init();
-    Mymmo_Cards_Productfeature::init();
-    Mymmo_Cards_Productfeature_Header::init();
-    Mymmo_Cards_Team::init();
-    Mymmo_Cards_Team_Overnemen::init();
+
+    foreach (mymmo_cards_componenten() as $bestand => $klasse) {
+        if (in_array($bestand, mymmo_cards_uitgevallen(), true)) {
+            continue;
+        }
+        try {
+            $klasse::init();
+        } catch (\Throwable $fout) {
+            mymmo_cards_uitgevallen($bestand, $fout);
+        }
+    }
 }
 add_action('plugins_loaded', 'mymmo_cards_bootstrap');

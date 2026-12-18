@@ -33,6 +33,11 @@
 # Bewust zonder paths-filter: staat de controle verplicht in een ruleset, dan
 # blijft een PR zonder wijziging in wp-plugin/ anders eeuwig op "wachten" staan.
 # De controle duurt een paar seconden.
+#
+# workflow_dispatch: enkel voor "Terugdraaien" (terugdraaien.yml). Die zet de
+# vorige goede versie op een branch component/terugdraaien-X.Y.Z en start deze
+# workflow daarop, want een push met de GITHUB_TOKEN start zelf geen workflows.
+# Zo gaat terugdraaien door precies dezelfde controle en dezelfde weg.
 
 name: Huisstijl
 
@@ -40,6 +45,7 @@ on:
   pull_request:
   push:
     branches: [master, 'component/**']
+  workflow_dispatch:
 
 jobs:
   controle:
@@ -77,7 +83,7 @@ jobs:
   naar-de-site:
     name: Naar de site
     needs: controle
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/component/')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/component/')
     runs-on: ubuntu-latest
     permissions:
       contents: write

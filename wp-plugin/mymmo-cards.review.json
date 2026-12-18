@@ -1,8 +1,8 @@
 {
   "plugin": "mymmo-cards",
-  "versie": "1.17.5",
-  "hash": "e6ef254a85b2aa28",
-  "datum": "2026-11-10T08:29:40.000Z",
-  "door": "Nico-Mymmo",
-  "samenvatting": "Geen wijziging aan componenten of opmaak: enkel versienummer 1.17.5 en een README-sectie, als proef dat samenvoegen, uitbrengen en bijwerken vanuit het nieuwe project werken."
+  "versie": "1.17.6",
+  "hash": "87bcde9a737570a4",
+  "datum": "2026-12-18T15:46:05.000Z",
+  "door": "Claude",
+  "samenvatting": "Geen wijziging aan componenten of opmaak: geen CSS, geen editor, geen blok aangeraakt. Nagekeken: de zip-controle tegen master (getest met de echte release-zip en drie vervalste), het apart laden van elk component (getest met een syntaxfout en een fout bij het starten), en de workflows."
 }

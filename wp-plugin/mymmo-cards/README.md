@@ -465,13 +465,33 @@ en brengt het uit als release `mymmo-cards-vX.Y.Z`
 nieuwere is en werkt zichzelf bij (`includes/class-updates.php`); wie niet wil
 wachten, klikt in wp-admin op Dashboard → Updates → "Opnieuw controleren". Een
 site neemt enkel een release die de workflow maakte en waarvan de commit op
-`master` staat. Lokaal bouwen blijft kunnen om iets uit te proberen; zet zo'n zip
+`master` staat, en (sinds 1.17.6) enkel als elk bestand in de zip gelijk is aan
+wat op `master` staat.
+
+**Terugdraaien (sinds 1.17.6).** Doet een versie iets stuk: op GitHub, Actions,
+"Terugdraaien", Run workflow. Dat brengt de componenten van de vorige versie
+opnieuw uit onder een nieuw nummer; de vangrails gaan niet mee terug. Lokaal bouwen blijft kunnen om iets uit te proberen; zet zo'n zip
 niet met de hand op een site, want de volgende update zet hem terug.
 
 Uitzetten per site: `define('MYMMO_CARDS_GEEN_AUTO_UPDATE', true);` in
 `wp-config.php`. De nieuwe versie staat dan nog wel onder Updates.
 
 ## Versies
+
+**1.17.6** — **Veiliger bijwerken, en terugdraaien.** Geen wijziging aan de
+componenten of de opmaak. (1) De site kijkt de zip na voor ze geinstalleerd
+wordt: elk bestand moet gelijk zijn aan wat op `master` staat
+(`includes/class-updates.php`, `nakijken()`). Tot nu keek de site enkel naar het
+label van de release; wie schrijfrechten heeft, kon daar een andere zip aan
+hangen. (2) Elk component wordt apart geladen en gestart
+(`mymmo_cards_componenten()` in `mymmo-cards.php`): loopt er een stuk, dan valt
+enkel dat component uit en blijft het bijwerken werken, zodat de site een
+herstelversie nog kan ophalen. `/wp-json/mymmo-cards/v1/versie` zegt wat uitviel.
+(3) De release kleurt rood als een site niet meer antwoordt of een component
+uitviel (was een waarschuwing). (4) Nieuw: "Terugdraaien"
+(`.github/workflows/terugdraaien.yml`) zet de componenten van een vorige versie
+opnieuw op de sites, onder een nieuw nummer. (5) Het regelboek en `Update URI`
+wijzen naar dit project in plaats van naar de Operations Manager.
 
 **1.17.5** — **Eerste versie uit het eigen project.** Geen wijziging aan de
 componenten: bewijst dat samenvoegen, uitbrengen en bijwerken vanuit
