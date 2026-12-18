@@ -473,6 +473,10 @@ Uitzetten per site: `define('MYMMO_CARDS_GEEN_AUTO_UPDATE', true);` in
 
 ## Versies
 
+**1.17.6** — **Team: functie aan of uit** (vraag David). Nieuwe schakelaar
+"Functie tonen" in het eerste paneel van het blok Team. Uit = enkel de naam
+onder de foto. Standaard aan, dus bestaande pagina's blijven zoals ze zijn.
+
 **1.17.5** — **Eerste versie uit het eigen project.** Geen wijziging aan de
 componenten: bewijst dat samenvoegen, uitbrengen en bijwerken vanuit
 `Nico-Mymmo/mymmo-componenten` werken.

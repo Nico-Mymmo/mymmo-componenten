@@ -1,8 +1,8 @@
 {
   "plugin": "mymmo-cards",
-  "versie": "1.17.5",
-  "hash": "e6ef254a85b2aa28",
-  "datum": "2026-11-10T08:29:40.000Z",
-  "door": "Nico-Mymmo",
-  "samenvatting": "Geen wijziging aan componenten of opmaak: enkel versienummer 1.17.5 en een README-sectie, als proef dat samenvoegen, uitbrengen en bijwerken vanuit het nieuwe project werken."
+  "versie": "1.17.6",
+  "hash": "7bd7555f1d028949",
+  "datum": "2026-12-18T15:45:11.000Z",
+  "door": "Claude",
+  "samenvatting": "Team 1.17.6: schakelaar Functie tonen in het eerste paneel (ToggleControl, standaard aan, dus bestaande pagina's ongewijzigd). Enkel de functie-alinea valt weg; naam blijft hoofdelement, geen CSS-wijziging, geen invloed op mobiel of toegankelijkheid. Lint 0 fouten."
 }
