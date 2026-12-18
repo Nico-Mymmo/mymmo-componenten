@@ -131,8 +131,9 @@ jobs:
           ' "$MAP/README.md" > README.nieuw
           mv README.nieuw "$MAP/README.md"
 
-          # Is er wel iets veranderd tegenover master (buiten nummer en README)?
-          if git diff --quiet origin/master -- "$MAP" ':!'"$HOOFD" ':!'"$MAP/README.md"; then
+          # Is er wel iets veranderd tegenover master, buiten het nummer en de README?
+          ANDERS=$(git diff origin/master -- "$HOOFD" | grep -E '^[+-][^+-]' | grep -Ev "Version:|MYMMO_CARDS_VERSION" || true)
+          if [ -z "$ANDERS" ] && git diff --quiet origin/master -- "$MAP" ':!'"$HOOFD" ':!'"$MAP/README.md"; then
             echo "::error title=Niets om terug te draaien::De componenten van versie $DOEL zijn dezelfde als die van versie $NU."
             exit 1
           fi
