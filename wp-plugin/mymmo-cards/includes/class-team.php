@@ -283,6 +283,8 @@ final class Mymmo_Cards_Team {
             // Hoeveel teamleden er hoogstens naast elkaar staan op een computer.
             'kolommen' => ['type' => 'string', 'default' => '4'],
             'vorm'     => ['type' => 'string', 'default' => 'hoog'],
+            // De functie onder de naam; uit = enkel de naam.
+            'functie'  => ['type' => 'boolean', 'default' => true],
         ];
     }
 
@@ -500,12 +502,16 @@ final class Mymmo_Cards_Team {
         // Drie teamleden met een maximum van vier: drie kolommen, geen gat.
         $kolommen = max(1, min(count($leden), $maximum));
 
+        // Enkel een uitdrukkelijke false zet de functie uit: een blok van voor
+        // deze keuze toont ze, zoals voordien.
+        $toonFunctie = ($attrs['functie'] ?? true) !== false;
+
         self::$teller++;
         $team = 'mymmo-team-' . self::$teller;
 
         $kaarten = [];
         foreach ($leden as $lid) {
-            $kaarten[] = self::kaart($lid, $team, $tekst, $kop);
+            $kaarten[] = self::kaart($lid, $team, $tekst, $kop, $toonFunctie);
         }
 
         $klassen = ['mymmo-team', 'mymmo-team--tekst-' . $tekst];
@@ -541,9 +547,9 @@ final class Mymmo_Cards_Team {
      *
      * @param array<string,mixed> $lid
      */
-    private static function kaart(array $lid, string $team, string $tekst, string $kop): string {
+    private static function kaart(array $lid, string $team, string $tekst, string $kop, bool $toonFunctie = true): string {
         $naam    = (string) $lid['naam'];
-        $functie = (string) $lid['functie'];
+        $functie = $toonFunctie ? (string) $lid['functie'] : '';
         $bio     = $tekst === 'geen' ? '' : (string) $lid['bio'];
 
         $stijl = [];

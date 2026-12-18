@@ -478,6 +478,10 @@ Uitzetten per site: `define('MYMMO_CARDS_GEEN_AUTO_UPDATE', true);` in
 
 ## Versies
 
+**1.17.7** — **Team: functie aan of uit** (vraag David). Nieuwe schakelaar
+"Functie tonen" in het eerste paneel van het blok Team. Uit = enkel de naam
+onder de foto. Standaard aan, dus bestaande pagina's blijven zoals ze zijn.
+
 **1.17.6** — **Veiliger bijwerken, en terugdraaien.** Geen wijziging aan de
 componenten of de opmaak. (1) De site kijkt de zip na voor ze geinstalleerd
 wordt: elk bestand moet gelijk zijn aan wat op `master` staat

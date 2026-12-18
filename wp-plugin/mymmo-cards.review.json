@@ -1,8 +1,8 @@
 {
   "plugin": "mymmo-cards",
-  "versie": "1.17.6",
-  "hash": "87bcde9a737570a4",
-  "datum": "2026-12-18T15:46:05.000Z",
+  "versie": "1.17.7",
+  "hash": "14611ee470ec6a76",
+  "datum": "2026-12-18T15:56:29.000Z",
   "door": "Claude",
-  "samenvatting": "Geen wijziging aan componenten of opmaak: geen CSS, geen editor, geen blok aangeraakt. Nagekeken: de zip-controle tegen master (getest met de echte release-zip en drie vervalste), het apart laden van elk component (getest met een syntaxfout en een fout bij het starten), en de workflows."
+  "samenvatting": "Team 1.17.7 (na master 1.17.6): schakelaar Functie tonen in het eerste paneel, standaard aan zodat bestaande pagina's niet veranderen. Enkel de functie-alinea valt weg; naam blijft hoofdelement, geen CSS-wijziging, mobiel en toegankelijkheid ongewijzigd. Lint 0 fouten."
 }

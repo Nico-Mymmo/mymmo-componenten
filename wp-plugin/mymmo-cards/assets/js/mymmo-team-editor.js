@@ -29,6 +29,7 @@
 
   var PanelBody = components.PanelBody;
   var SelectControl = components.SelectControl;
+  var ToggleControl = components.ToggleControl;
   var Placeholder = components.Placeholder;
   var Button = components.Button;
   var ExternalLink = components.ExternalLink;
@@ -55,7 +56,8 @@
       tekst: { type: 'string', default: 'aanwijzen' },
       kop: { type: 'string', default: 'h3' },
       kolommen: { type: 'string', default: '4' },
-      vorm: { type: 'string', default: 'hoog' }
+      vorm: { type: 'string', default: 'hoog' },
+      functie: { type: 'boolean', default: true }
     },
 
     edit: function (props) {
@@ -93,6 +95,14 @@
             options: T.koppen,
             onChange: function (w) { zet({ kop: w }); },
             help: 'Kop 3 onder een tussentitel (Kop 2) van de pagina. Vetgedrukte tekst als het team geen koppen mag toevoegen.',
+            __nextHasNoMarginBottom: true
+          }),
+          el('div', { style: { height: '16px' } }),
+          el(ToggleControl, {
+            label: 'Functie tonen',
+            checked: a.functie !== false,
+            onChange: function (w) { zet({ functie: !!w }); },
+            help: a.functie !== false ? 'Onder de naam staat de functie.' : 'Enkel de naam, zonder functie.',
             __nextHasNoMarginBottom: true
           }),
           el('p', { style: { marginTop: '16px' } },
