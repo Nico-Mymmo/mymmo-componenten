@@ -1,0 +1,154 @@
+# TERUGDRAAIEN: de vorige goede versie van Mymmo Componenten opnieuw op de sites.
+#
+# Wanneer: een versie die op de sites staat, doet iets stuk (een component
+# breekt een pagina, een site antwoordt niet meer, de release kleurt rood).
+#
+# Hoe: op GitHub, Actions -> "Terugdraaien" -> Run workflow. Niets invullen =
+# terug naar de versie van voor de huidige. Of een nummer invullen (bv. 1.17.5)
+# om naar precies die versie terug te gaan.
+#
+# Wat er gebeurt -- een site neemt enkel een HOGER nummer aan, dus terugdraaien
+# is de oude code opnieuw uitbrengen onder een nieuw nummer:
+#   1. de componenten van de gekozen versie komen op een branch
+#      component/terugdraaien-X.Y.Z, met het volgende versienummer, een regel in
+#      de README en een stempel;
+#   2. daarop start de gewone weg (huisstijl.yml): de controle, samenvoegen,
+#      uitbrengen, en de sites halen het op. Enkele minuten.
+#
+# DE VANGRAILS GAAN NIET MEE TERUG. De bestanden met een eigenaar in CODEOWNERS
+# (de huisstijl, de bewaking, het bijwerken, het regelboek) blijven zoals ze nu
+# op master staan: daardoor kan dit zonder goedkeuring samengevoegd worden, en
+# kan terugdraaien nooit een vangrail verzwakken. Moet er toch een vangrail
+# terug, dan doet Nico dat zelf.
+#
+# Wat dit NIET kan: een site die zo plat ligt dat ze zelf niets meer ophaalt.
+# Sinds 1.17.6 valt bij een fout enkel het kapotte component uit en blijft het
+# bijwerken werken (mymmo-cards.php), maar niet elke fout is zo op te vangen.
+# Dan moet de plugin in wp-admin (herstelmodus) of bij de host uitgezet worden.
+#
+# Weigert de controle de oude code (een regel is intussen strenger geworden),
+# dan blijft de pull request open en staat de reden bij de run van "Huisstijl".
+
+name: Terugdraaien
+
+on:
+  workflow_dispatch:
+    inputs:
+      naar:
+        description: 'Naar welke versie terug? Leeg = de versie van voor de huidige. Anders een nummer, bv. 1.17.5.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: mymmo-cards-terugdraaien
+  cancel-in-progress: false
+
+jobs:
+  terugdraaien:
+    name: Terugdraaien
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAAR: ${{ inputs.naar }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # de tags: daar staat de oude code
+
+      - name: De oude versie klaarzetten
+        run: |
+          set -euo pipefail
+          MAP=wp-plugin/mymmo-cards
+          HOOFD=$MAP/mymmo-cards.php
+
+          NU=$(grep -m1 '^ \* Version:' "$HOOFD" | sed 's/.*Version: *//' | tr -d ' \r')
+          if ! printf '%s' "$NU" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error title=Niet teruggedraaid::Kan het versienummer op master niet lezen ($NU)."
+            exit 1
+          fi
+
+          # Alle uitgebrachte versies, oplopend.
+          VERSIES=$(git tag -l 'mymmo-cards-v*' | sed 's/^mymmo-cards-v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V)
+
+          if [ -n "$NAAR" ]; then
+            DOEL=$(printf '%s' "$NAAR" | tr -d ' v')
+          else
+            # De hoogste uitgebrachte versie onder de huidige.
+            DOEL=$(printf '%s\n%s\n' "$VERSIES" "$NU" | sort -V | uniq | awk -v nu="$NU" '$0 == nu { print vorige; exit } { vorige = $0 }')
+          fi
+          if [ -z "$DOEL" ] || ! printf '%s\n' "$VERSIES" | grep -Fxq "$DOEL"; then
+            echo "::error title=Niet teruggedraaid::Versie '$DOEL' is nooit uitgebracht. Uitgebracht zijn: $(printf '%s' "$VERSIES" | tail -8 | tr '\n' ' ')"
+            exit 1
+          fi
+          if [ "$DOEL" = "$NU" ]; then
+            echo "::error title=Niet teruggedraaid::Versie $NU is de versie die nu op master staat."
+            exit 1
+          fi
+          TAG="mymmo-cards-v$DOEL"
+
+          # Het nieuwe nummer: een hoger dan alles wat er is.
+          HOOGSTE=$(printf '%s\n%s\n' "$VERSIES" "$NU" | sort -V | tail -1)
+          NIEUW=$(printf '%s' "$HOOGSTE" | awk -F. '{ print $1 "." $2 "." $3 + 1 }')
+          BRANCH="component/terugdraaien-$NIEUW"
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+
+          # De componenten van toen: alles in de map weg, de oude versie erin.
+          git rm -r -q "$MAP"
+          git checkout "$TAG" -- "$MAP"
+
+          # De vangrails en de README blijven die van master (zie bovenaan).
+          BLIJFT=$(grep -E "^/$MAP/[^[:space:]]+[[:space:]]+@" .github/CODEOWNERS | awk '{ print substr($1, 2) }')
+          for PAD in $BLIJFT "$MAP/README.md"; do
+            if git cat-file -e "origin/master:$PAD" 2>/dev/null; then
+              git checkout origin/master -- "$PAD"
+            else
+              git rm -q -f --ignore-unmatch "$PAD"
+            fi
+          done
+
+          # Het nieuwe nummer, op de twee plekken.
+          OUD=$(grep -m1 '^ \* Version:' "$HOOFD" | sed 's/.*Version: *//' | tr -d ' \r')
+          sed -i "s/^\( \* Version: *\)$OUD\s*$/\1$NIEUW/" "$HOOFD"
+          sed -i "s/define('MYMMO_CARDS_VERSION', '$OUD')/define('MYMMO_CARDS_VERSION', '$NIEUW')/" "$HOOFD"
+          if [ "$(grep -c "$NIEUW" "$HOOFD")" -lt 2 ]; then
+            echo "::error title=Niet teruggedraaid::Kon het versienummer niet op beide plekken in mymmo-cards.php zetten."
+            exit 1
+          fi
+
+          # Een sectie in de README, boven de vorige.
+          REGEL="**$NIEUW** — **Teruggedraaid naar $DOEL.** De componenten zijn weer die van versie $DOEL; versie $NU is ingetrokken. De huisstijl, de bewaking en het bijwerken zijn niet teruggezet."
+          awk -v regel="$REGEL" '
+            !klaar && /^\*\*[0-9]+\.[0-9]+\.[0-9]+\*\*/ { print regel; print ""; klaar = 1 }
+            { print }
+          ' "$MAP/README.md" > README.nieuw
+          mv README.nieuw "$MAP/README.md"
+
+          # Is er wel iets veranderd tegenover master (buiten nummer en README)?
+          if git diff --quiet origin/master -- "$MAP" ':!'"$HOOFD" ':!'"$MAP/README.md"; then
+            echo "::error title=Niets om terug te draaien::De componenten van versie $DOEL zijn dezelfde als die van versie $NU."
+            exit 1
+          fi
+
+          bash wp-plugin/huisstijl/stempel.sh "Teruggedraaid naar de componenten van versie $DOEL (versie $NU ingetrokken). Geen nieuwe code: enkel het versienummer en een regel in de README."
+
+          git add -A "$MAP" wp-plugin/mymmo-cards.review.json
+          git commit -q -m "Mymmo Componenten $NIEUW: teruggedraaid naar $DOEL"
+          git push -q origin "$BRANCH"
+
+          echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          echo "NIEUW=$NIEUW" >> "$GITHUB_ENV"
+          echo "DOEL=$DOEL" >> "$GITHUB_ENV"
+
+      # Een push met de GITHUB_TOKEN start geen workflows; workflow_dispatch wel.
+      - name: De gewone weg starten
+        run: |
+          gh workflow run huisstijl.yml --ref "$BRANCH"
+          echo "::notice title=Terugdraaien gestart::Versie $NIEUW (de componenten van $DOEL) is op weg naar de sites. Volg het bij Actions: eerst Huisstijl, dan Mymmo Componenten uitbrengen. Enkele minuten."
