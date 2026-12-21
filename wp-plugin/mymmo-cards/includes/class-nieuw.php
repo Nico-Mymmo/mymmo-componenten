@@ -33,6 +33,7 @@ final class Mymmo_Cards_Nieuw {
      * Gewone taal: wat het is en waar je het vindt, geen techniek.
      */
     private const NIEUWS = [
+        '1.18.0' => 'Nieuw blok: Syndicuskosten-vergelijker. De bezoeker vult in hoeveel appartementen het gebouw telt, of hij zelf wil beheren, en wat hij de syndicus betaalt, en ziet meteen wat hij per appartement betaalt naast de markt, Syndicoach en OpenVME. Blok toevoegen, categorie Mymmo, Syndicuskosten-vergelijker. De tekst na het resultaat typ je zelf, per uitkomst; de prijzen en marktprijzen staan rechts.',
         '1.17.7' => 'Team: wil je enkel de namen tonen, zonder functie? Klik het blok Team aan en zet rechts Functie tonen uit. Dat geldt alleen voor die pagina.',
         '1.17.2' => 'Team: het team beheer je voortaan op een plek, op openvme.be (links in het menu: Team). Syndicoach.be toont automatisch dezelfde mensen, binnen het kwartier na een aanpassing.',
         '1.17.1' => 'Team: staat het team al op een pagina van de site (de oude kaarten), neem het dan in een klik over. Links in het menu: Team, Overnemen. Je ziet eerst wie er gevonden is, met foto, naam, functie en tekst.',
