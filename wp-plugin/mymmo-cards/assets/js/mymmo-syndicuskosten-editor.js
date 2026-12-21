@@ -4,10 +4,11 @@
  * Zonder JSX en zonder bouwstap, zoals de andere editors van deze plugin.
  *
  * Wat je hier ziet, is wat er op de pagina komt: dezelfde klassen als render()
- * in class-syndicuskosten.php. De vragen staan er, maar rekenen doen ze enkel
- * op de pagina. Onder het resultaat staan de vier uitkomsten onder elkaar, elk
- * met een labeltje dat zegt wanneer ze verschijnt; op de pagina staat er telkens
- * een.
+ * in class-syndicuskosten.php. Stap 1 staat er (de andere stappen verschijnen
+ * op de pagina na elkaar), en daaronder het resultaat met zijn drie tegels,
+ * zonder bedragen: rekenen gebeurt enkel op de pagina. Onder de tegels staan de
+ * vier uitkomsten onder elkaar, elk met een labeltje dat zegt wanneer ze
+ * verschijnt; op de pagina staat er telkens een.
  *
  * De gesloten lijsten (soorten, opvullingen, vlakken, lettergroottes) komen uit
  * class-syndicuskosten.php via window.MymmoSyndicuskosten -- er staat hier geen
@@ -34,6 +35,7 @@
   var TextControl = components.TextControl;
   var ColorPalette = components.ColorPalette;
   var BaseControl = components.BaseControl;
+  var ToggleControl = components.ToggleControl;
 
   var BLOK = 'mymmo/syndicuskosten';
   var UITKOMST = 'mymmo/syndicuskosten-uitkomst';
@@ -166,52 +168,41 @@
   // ───────────────────────────────────────────────────────────────────────────
 
   function vragen(kavels) {
+    var streep = el('span', { className: 'mymmo-sk-streep' });
     return el(
       'div',
       { className: 'mymmo-sk-vragen' },
       el(
         'div',
-        { className: 'mymmo-sk-vraag mymmo-sk-vraag--rij' },
-        el('span', { className: 'mymmo-sk-label' }, el('strong', {}, 'Hoeveel appartementen en handelsruimtes telt je gebouw?')),
+        { className: 'mymmo-sk-voortgang' },
+        el('p', { className: 'mymmo-sk-stapnr' }, 'Stap 1 van 3'),
+        el('div', { className: 'mymmo-sk-balk', 'aria-hidden': 'true' },
+          el('span', { className: 'mymmo-sk-streep is-af' }), streep, el('span', { className: 'mymmo-sk-streep' }))
+      ),
+      el(
+        'div',
+        { className: 'mymmo-sk-stapblok' },
+        el('p', { className: 'mymmo-sk-vraagtitel' }, el('strong', {}, 'Hoeveel appartementen en handelsruimtes telt jullie gebouw?')),
+        el('p', { className: 'mymmo-sk-hulp' }, 'Garages en bergingen tel je niet mee.'),
         el(
           'div',
           { className: 'mymmo-sk-teller' },
           el('button', { type: 'button', className: 'mymmo-sk-stap mymmo-sk-stap--min', 'aria-label': 'Eén appartement minder', disabled: kavels <= K.min }),
           el('span', { className: 'mymmo-sk-aantal' }, String(kavels)),
           el('button', { type: 'button', className: 'mymmo-sk-stap mymmo-sk-stap--plus', 'aria-label': 'Eén appartement meer' })
-        )
-      ),
-      el(
-        'div',
-        { className: 'mymmo-sk-vraag mymmo-sk-keuze' },
-        el('span', { className: 'mymmo-sk-label' }, el('strong', {}, 'Wat wil je?')),
-        el('label', { className: 'mymmo-sk-optie' },
-          el('input', { className: 'mymmo-sk-radio', type: 'radio', checked: true, readOnly: true }), ' ',
-          el('span', {}, 'Zelf beheren, met hulp als het moeilijk wordt')),
-        el('label', { className: 'mymmo-sk-optie' },
-          el('input', { className: 'mymmo-sk-radio', type: 'radio', checked: false, readOnly: true }), ' ',
-          el('span', {}, 'Het beheer uit handen geven'))
-      ),
-      el(
-        'div',
-        { className: 'mymmo-sk-vraag' },
-        el('span', { className: 'mymmo-sk-label' }, el('strong', {}, 'Wat betaal je de syndicus per jaar?')),
-        el(
-          'div',
-          { className: 'mymmo-sk-bedrag' },
-          el('span', { className: 'mymmo-sk-veld' },
-            el('span', { className: 'mymmo-sk-munt', 'aria-hidden': 'true' }, '€'),
-            el('input', { className: 'mymmo-sk-invoer', type: 'text', readOnly: true, value: '' })),
-          el('span', { className: 'mymmo-sk-per' }, 'voor het hele gebouw')
         ),
-        el('p', { className: 'mymmo-sk-hulp' }, 'Kijk in je jaarafrekening naar het ereloon of de beheerskosten van de syndicus. Niet je maandelijks voorschot: daar zitten ook verzekering, schoonmaak en energie in.')
-      ),
-      el(
-        'div',
-        { className: 'mymmo-sk-knoppen' },
-        el('span', { className: 'mymmo-sk-knop wp-element-button' }, 'Vergelijk mijn gebouw'),
-        el('span', { className: 'mymmo-sk-weetniet' }, 'Ik weet het niet')
+        el('div', { className: 'mymmo-sk-knoppen' },
+          el('span', { className: 'mymmo-sk-knop wp-element-button' }, 'Volgende'))
       )
+    );
+  }
+
+  function tegel(label) {
+    return el(
+      'div',
+      { className: 'mymmo-sk-tegel' },
+      el('p', { className: 'mymmo-sk-tegellabel' }, el('span', {}, label)),
+      el('p', { className: 'mymmo-sk-tegeltekst' }, 'Het bedrag verschijnt na stap 3.')
     );
   }
 
@@ -269,8 +260,10 @@
     attributes: {
       align: { type: 'string', default: 'wide' },
       kavels: { type: 'number', default: 6 },
-      prijsSyndicoach: { type: 'number', default: 1600 },
+      syndicoachMaand: { type: 'number', default: 133 },
+      syndicoachOpstart: { type: 'number', default: 960 },
       maxSyndicoach: { type: 'number', default: 25 },
+      licentieMee: { type: 'boolean', default: true },
       openvmeKavel: { type: 'number', default: 4 },
       openvmeVast: { type: 'number', default: 9 },
       kleinTot: { type: 'number', default: 6 },
@@ -281,7 +274,7 @@
       middenMax: { type: 'number', default: 28 },
       grootMin: { type: 'number', default: 13 },
       grootMax: { type: 'number', default: 24 },
-      bron: { type: 'string', default: 'Gangbare tarieven van professionele syndici in België.' },
+      bron: { type: 'string', default: 'Gangbare tarieven van professionele syndici in België. Alle bedragen inclusief btw.' },
       groot: { type: 'string', default: '' },
       vlak: { type: 'string', default: 'grijs' },
       achtergrond: { type: 'string', default: '' },
@@ -310,9 +303,12 @@
       var resultaat = el(
         'div',
         { className: 'mymmo-sk-resultaat' },
-        el('p', { className: 'mymmo-sk-wacht' }, 'Beantwoord de drie vragen. Je vergelijking verschijnt hier.'),
+        el('div', { className: 'mymmo-sk-cijfers' },
+          el('div', { className: 'mymmo-sk-tegels' },
+            tegel('Wat jullie nu betalen'), tegel('Met Syndicoach'), tegel('Zelf beheren met OpenVME'))),
         el('div', uitkomsten.props, uitkomsten.kinderen),
-        a.bron ? el('p', { className: 'mymmo-sk-noot' }, a.bron) : null
+        a.bron ? el('p', { className: 'mymmo-sk-noot' }, a.bron) : null,
+        el('div', { className: 'mymmo-sk-knoppen' }, el('span', { className: 'mymmo-sk-terug' }, 'Opnieuw vergelijken'))
       );
 
       var zijbalk = el(
@@ -321,7 +317,15 @@
         el(
           PanelBody,
           { title: 'Prijzen', initialOpen: true },
-          getalVeld(a, zet, 'prijsSyndicoach', 'Syndicoach: prijs per jaar voor het gebouw (€)', 'Betaalt een gebouw meer, dan wint Syndicoach. Wie het beheer uit handen wil geven, krijgt altijd Syndicoach.'),
+          getalVeld(a, zet, 'syndicoachMaand', 'Syndicoach: beheer per maand, hele gebouw (€)', 'Inclusief btw. Betaalt een gebouw meer dan wat Syndicoach per jaar kost, dan wint Syndicoach. Wie het beheer uit handen wil geven, krijgt altijd Syndicoach.'),
+          el(ToggleControl, {
+            label: 'Licentie OpenVME telt mee bij Syndicoach',
+            help: 'Aan: bij Syndicoach betaalt de VME ook de licentie per appartement (de prijs van OpenVME hieronder).',
+            checked: a.licentieMee !== false,
+            onChange: function (w) { zet({ licentieMee: !!w }); },
+            __nextHasNoMarginBottom: true
+          }),
+          getalVeld(a, zet, 'syndicoachOpstart', 'Syndicoach: opstart, eenmalig (€)', 'Staat apart onder het resultaat, niet in de prijs per jaar.'),
           aantalVeld(a, zet, 'maxSyndicoach', 'Syndicoach: hoogstens zoveel appartementen', 'Daarboven toont de vergelijker de uitkomst voor een groot gebouw.', 200),
           getalVeld(a, zet, 'openvmeKavel', 'OpenVME: prijs per appartement per maand (€)'),
           getalVeld(a, zet, 'openvmeVast', 'OpenVME: vaste kost per maand (€)', 'De bankrekeningen, los van het aantal appartementen.'),
