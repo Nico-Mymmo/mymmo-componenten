@@ -1,19 +1,24 @@
 /**
- * De syndicuskosten-vergelijker op de pagina.
+ * De syndicuskosten-vergelijker op de pagina: drie stappen, dan het resultaat.
  *
- * De server zette de vragen en de prijzen (data-attributen op het blok, zie
- * class-syndicuskosten.php); dit script rekent, schrijft het resultaat en toont
- * de uitkomst die past. Er staat hier geen enkele prijs.
+ * De server zette de drie stappen en de prijzen (data-attributen op het blok,
+ * zie class-syndicuskosten.php); dit script toont een stap per keer, rekent,
+ * vult de tegels van het resultaat en toont de uitkomst die past. Er staat hier
+ * geen enkele prijs.
  *
- * De keuze (David, 2026-12-21):
- *   - "Ik weet het niet"                       -> onbekend
- *   - meer appartementen dan Syndicoach beheert -> groot
- *   - het beheer uit handen geven               -> syndicoach
- *   - jaarkost hoger dan de prijs van Syndicoach -> syndicoach
- *   - anders                                    -> openvme
+ * Wat Syndicoach per jaar kost (de offerte, 2026-12): het beheer per maand
+ * voor het hele gebouw, plus de licentie van OpenVME per appartement per maand,
+ * die de VME ook bij Syndicoach betaalt. De opstart is eenmalig en staat apart.
+ *
+ * De keuze:
+ *   - "Ik weet het niet"                          -> onbekend
+ *   - meer appartementen dan Syndicoach beheert   -> groot
+ *   - het beheer uit handen geven                 -> syndicoach
+ *   - jaarkost hoger dan wat Syndicoach per jaar kost -> syndicoach
+ *   - anders                                      -> openvme
  *
  * Bedragen in centen, zodat er geen 266,999999 op het scherm komt.
- * Geen beweging: het resultaat staat er meteen.
+ * Geen beweging: een stap en het resultaat staan er meteen.
  */
 
 (function () {
@@ -60,48 +65,76 @@
     function d(naam, terugval) {
       return getal(blok.getAttribute('data-' + naam), terugval);
     }
+    function c(naam, terugval) {
+      return Math.round(d(naam, terugval) * 100);
+    }
 
     var p = {
       min: d('min', 2),
       max: d('max', 25),
-      syndicoach: Math.round(d('syndicoach', 1600) * 100),
-      ovKavel: Math.round(d('openvme-kavel', 4) * 100),
-      ovVast: Math.round(d('openvme-vast', 9) * 100),
+      scMaand: c('sc-maand', 133),
+      scOpstart: c('sc-opstart', 960),
+      scLicentie: blok.getAttribute('data-sc-licentie') !== '0',
+      ovKavel: c('openvme-kavel', 4),
+      ovVast: c('openvme-vast', 9),
       kleinTot: d('klein-tot', 6),
-      kleinMin: Math.round(d('klein-min', 150) * 100),
-      kleinMax: Math.round(d('klein-max', 300) * 100),
+      kleinMin: c('klein-min', 150),
+      kleinMax: c('klein-max', 300),
       middenTot: d('midden-tot', 15),
-      middenMin: Math.round(d('midden-min', 18) * 100),
-      middenMax: Math.round(d('midden-max', 28) * 100),
-      grootMin: Math.round(d('groot-min', 13) * 100),
-      grootMax: Math.round(d('groot-max', 24) * 100)
+      middenMin: c('midden-min', 18),
+      middenMax: c('midden-max', 28),
+      grootMin: c('groot-min', 13),
+      grootMax: c('groot-max', 24)
     };
 
     // Het aantal loopt tot max + 1: dat is "meer dan max".
     var aantal = Math.max(p.min, Math.min(p.max, d('kavels', 6)));
+    var wil = '';
+    var per = 'gebouw';
+    var stapNu = 1;
 
-    var vorm = blok.querySelector('[data-sk="vragen"]');
+    function een(sel) {
+      return blok.querySelector(sel);
+    }
+
+    var vorm = een('[data-sk="vragen"]');
+    var resultaat = een('[data-sk="resultaat"]');
     var stappen = blok.querySelectorAll('.mymmo-sk-stap[data-stap]');
-    var aantalVeld = blok.querySelector('[data-sk="aantal"]');
-    var bedragVeld = blok.querySelector('[data-sk="bedrag"]');
-    var perVeld = blok.querySelector('[data-sk="per"]');
-    var fout = blok.querySelector('[data-sk="fout"]');
-    var resultaat = blok.querySelector('.mymmo-sk-resultaat');
-    var wacht = blok.querySelector('[data-sk="wacht"]');
+    var aantalVeld = een('[data-sk="aantal"]');
+    var bedragVeld = een('[data-sk="bedrag"]');
+    var fout = een('[data-sk="fout"]');
+    var stapNr = een('[data-sk="stapnr"]');
+    var strepen = blok.querySelectorAll('.mymmo-sk-streep');
+    var blokken = blok.querySelectorAll('[data-stapblok]');
+    var opties = blok.querySelectorAll('[data-wil]');
+    var schakels = blok.querySelectorAll('[data-per]');
     var uitkomsten = blok.querySelectorAll('[data-uitkomst]');
 
-    if (!vorm || !bedragVeld) {
+    if (!vorm || !resultaat || !bedragVeld) {
       return;
     }
 
-    function zet(naam, tekst) {
-      var rij = blok.querySelector('[data-sk-rij="' + naam + '"]');
-      var veld = blok.querySelector('[data-sk="' + naam + '"]');
-      if (veld) {
-        veld.textContent = tekst || '';
+    /* ── De stappen ──────────────────────────────────────────────────────── */
+
+    /** Toon stap n (1 tot 3), en zet de focus op de vraag. */
+    function naar(n, focus) {
+      stapNu = n;
+      for (var i = 0; i < blokken.length; i++) {
+        blokken[i].hidden = parseInt(blokken[i].getAttribute('data-stapblok'), 10) !== n;
       }
-      if (rij) {
-        rij.hidden = !tekst;
+      for (var j = 0; j < strepen.length; j++) {
+        strepen[j].classList.toggle('is-af', j < n);
+      }
+      if (stapNr) {
+        stapNr.textContent = 'Stap ' + n + ' van 3';
+      }
+      if (focus) {
+        var vraag = een('[data-stapblok="' + n + '"] .mymmo-sk-vraagtitel');
+        if (n === 3) {
+          bedragVeld.focus();
+        } else if (vraag) {
+          vraag.focus();
+        }
       }
     }
 
@@ -114,10 +147,15 @@
       }
     }
 
-    function wil() {
-      var gekozen = vorm.querySelector('.mymmo-sk-radio:checked');
-      return gekozen ? gekozen.value : 'zelf';
+    function zetPer(waarde) {
+      per = waarde;
+      for (var i = 0; i < schakels.length; i++) {
+        schakels[i].setAttribute('aria-pressed', schakels[i].getAttribute('data-per') === per ? 'true' : 'false');
+      }
+      bedragVeld.setAttribute('placeholder', per === 'appartement' ? 'bijvoorbeeld 400' : 'bijvoorbeeld 2.400');
     }
+
+    /* ── De rekensom ─────────────────────────────────────────────────────── */
 
     /** De marktband per appartement per jaar, in centen. */
     function band(n) {
@@ -130,12 +168,12 @@
       return [p.grootMin * 12, p.grootMax * 12];
     }
 
-    function verschil(nu, nieuw) {
-      var v = nu - nieuw;
-      if (Math.abs(v) < 100) {
-        return 'Dat is evenveel als je nu betaalt.';
-      }
-      return 'Dat is ' + euro(Math.abs(v)) + ' per jaar ' + (v > 0 ? 'minder' : 'meer') + ' dan nu.';
+    function syndicoach(n) {
+      return p.scMaand * 12 + (p.scLicentie ? n * p.ovKavel * 12 : 0);
+    }
+
+    function openvme(n) {
+      return n * p.ovKavel * 12 + p.ovVast * 12;
     }
 
     function marktZin(n, perApp) {
@@ -146,16 +184,53 @@
         return zin;
       }
       if (perApp > b[1]) {
-        return zin + ' Jij betaalt meer.';
+        return zin + ' Jullie betalen meer.';
       }
       if (perApp < b[0]) {
-        return zin + ' Jij betaalt minder.';
+        return zin + ' Jullie betalen minder.';
       }
-      return zin + ' Jij zit daartussen.';
+      return zin + ' Jullie zitten daartussen.';
     }
 
-    function openvme(n) {
-      return n * p.ovKavel * 12 + p.ovVast * 12;
+    /* ── Het resultaat schrijven ─────────────────────────────────────────── */
+
+    function zet(naam, tekst) {
+      var veld = een('[data-sk="' + naam + '"]');
+      if (veld) {
+        veld.textContent = tekst || '';
+      }
+    }
+
+    function rij(naam, tekst) {
+      zet(naam, tekst);
+      var r = een('[data-sk-rij="' + naam + '"]');
+      if (r) {
+        r.hidden = !tekst;
+      }
+    }
+
+    /**
+     * Een tegel: het bedrag per jaar, een zin eronder, en een badge als dit de
+     * beste keuze is. Zonder bedrag verdwijnt de tegel.
+     */
+    function tegel(naam, bedrag, tekst, winnaar) {
+      var t = een('[data-tegel="' + naam + '"]');
+      if (!t) {
+        return;
+      }
+      t.hidden = bedrag === false;
+      t.classList.toggle('is-winnaar', !!winnaar);
+      zet(naam + '-bedrag', bedrag === false ? '' : bedrag);
+      zet(naam + '-tekst', tekst);
+      var badge = een('[data-sk="' + naam + '-badge"]');
+      if (badge) {
+        badge.textContent = winnaar ? 'Past het best' : '';
+        badge.hidden = !winnaar;
+      }
+    }
+
+    function perJaar(cent) {
+      return euro(cent) + ' per jaar';
     }
 
     /** Toon de uitkomst van deze soort, verberg de andere. */
@@ -171,30 +246,21 @@
       for (var i = 0; i < velden.length; i++) {
         velden[i].value = zin;
       }
-      var gegevens = { uitkomst: soort, samenvatting: zin };
       if (window.dataLayer && typeof window.dataLayer.push === 'function') {
         window.dataLayer.push({ event: 'mymmo_syndicuskosten', mymmo_uitkomst: soort });
       }
       if (typeof window.CustomEvent === 'function') {
-        document.dispatchEvent(new window.CustomEvent('mymmo:syndicuskosten', { detail: gegevens }));
+        document.dispatchEvent(new window.CustomEvent('mymmo:syndicuskosten', { detail: { uitkomst: soort, samenvatting: zin } }));
       }
     }
 
-    function klaar(soort, samenvatting) {
-      if (wacht) {
-        wacht.hidden = true;
-      }
-      var bron = blok.querySelector('[data-sk-rij="bron"]');
-      if (bron) {
-        bron.hidden = false;
-      }
+    function toonResultaat(soort, samenvatting) {
       kies(soort);
       deel(soort, samenvatting);
-      // Op een smal scherm staat het resultaat onder de vragen: breng het in
-      // beeld. focus() springt meteen, zonder beweging.
-      if (resultaat && window.matchMedia && window.matchMedia('(max-width: 781px)').matches) {
-        resultaat.focus();
-      }
+      vorm.hidden = true;
+      resultaat.hidden = false;
+      // focus() brengt het resultaat in beeld, zonder beweging.
+      resultaat.focus();
     }
 
     function vergelijk(onbekend) {
@@ -214,54 +280,76 @@
       var jaar = null;
       var perApp = null;
       if (bedrag !== null) {
-        var perAppartement = perVeld && perVeld.value === 'appartement';
         if (groot) {
-          jaar = perAppartement ? null : bedrag;
-          perApp = perAppartement ? bedrag : null;
+          jaar = per === 'appartement' ? null : bedrag;
+          perApp = per === 'appartement' ? bedrag : null;
         } else {
-          jaar = perAppartement ? bedrag * n : bedrag;
+          jaar = per === 'appartement' ? bedrag * n : bedrag;
           perApp = Math.round(jaar / n);
         }
       }
 
+      var sc = syndicoach(Math.min(n, p.max));
+      var ov = openvme(n);
+      var nAls = groot ? 'meer dan ' + p.max : String(n);
+      var scTekst = euro(Math.round(sc / n)) + ' per appartement. Het beheer kost ' + euro(p.scMaand) + ' per maand voor het hele gebouw'
+        + (p.scLicentie ? ', plus de licentie van OpenVME: ' + euro(p.ovKavel) + ' per appartement per maand.' : '.');
+      var ovTekst = (groot ? '' : euro(Math.round(ov / n)) + ' per appartement. ')
+        + euro(p.ovKavel) + ' per appartement per maand, plus ' + euro(p.ovVast) + ' per maand voor het gebouw. Jullie beheren zelf.';
+      var opstart = 'Syndicoach vraagt bij de start eenmalig ' + euro(p.scOpstart) + ' voor het hele gebouw. Dat zit niet in de prijs per jaar.';
+
       if (onbekend) {
-        zet('hoofd', 'Je weet niet wat je betaalt. Dat zoeken wij uit.');
-        zet('nu', '');
-        zet('voorstel', '');
-        zet('markt', groot ? '' : marktZin(n, null));
-        klaar('onbekend', 'Bedrag onbekend, ' + (groot ? 'meer dan ' + p.max : n) + ' appartementen');
+        zet('kop', 'Je weet niet wat jullie nu betalen. Dat zoeken wij voor je uit.');
+        tegel('nu', 'Onbekend', 'Staat in jullie contract of in de laatste jaarafrekening.', false);
+        tegel('syndicoach', groot ? false : perJaar(sc), scTekst, false);
+        tegel('openvme', perJaar(ov), ovTekst, false);
+        rij('opstart', groot ? '' : opstart);
+        rij('markt', marktZin(n, null));
+        toonResultaat('onbekend', 'Bedrag onbekend, ' + nAls + ' appartementen');
         return;
       }
 
       if (groot) {
-        zet('hoofd', perApp !== null ? euro(perApp) + ' per appartement per jaar' : euro(jaar) + ' per jaar voor het gebouw');
-        zet('nu', '');
-        zet('voorstel', 'Met zelfbeheer op OpenVME betaal je ' + euro(p.ovKavel * 12) + ' per appartement per jaar, plus ' + euro(p.ovVast * 12) + ' voor het gebouw.');
-        zet('markt', marktZin(n, perApp));
-        klaar('groot', 'Meer dan ' + p.max + ' appartementen, betaalt ' + (perApp !== null ? euro(perApp) + ' per appartement' : euro(jaar) + ' voor het gebouw') + ' per jaar');
+        zet('kop', 'Syndicoach beheert gebouwen tot ' + p.max + ' appartementen. Zelf beheren met OpenVME kan wel.');
+        tegel('nu', perApp !== null ? euro(perApp) : perJaar(jaar), perApp !== null ? 'per appartement per jaar' : 'voor het hele gebouw', false);
+        tegel('syndicoach', false, '', false);
+        tegel('openvme', euro(p.ovKavel * 12), 'per appartement per jaar, plus ' + perJaar(p.ovVast * 12) + ' voor het gebouw. Jullie beheren zelf.', true);
+        rij('opstart', '');
+        rij('markt', marktZin(n, perApp));
+        toonResultaat('groot', 'Meer dan ' + p.max + ' appartementen, betaalt '
+          + (perApp !== null ? euro(perApp) + ' per appartement' : euro(jaar) + ' voor het gebouw') + ' per jaar');
         return;
       }
 
-      var soort = (wil() === 'overnemen' || jaar > p.syndicoach) ? 'syndicoach' : 'openvme';
-      var nieuw = soort === 'syndicoach' ? p.syndicoach : openvme(n);
+      var soort = (wil === 'overnemen' || jaar > sc) ? 'syndicoach' : 'openvme';
+      var nieuw = soort === 'syndicoach' ? sc : ov;
+      var verschil = jaar - nieuw;
+      var met = soort === 'syndicoach' ? 'Met Syndicoach' : 'Als jullie zelf beheren met OpenVME,';
+      var naam = soort === 'syndicoach' ? 'Syndicoach' : 'Zelf beheren met OpenVME';
 
-      // Een gebouw zonder betaalde syndicus (een mede-eigenaar doet het, of
-      // niemand): geen "€0 per appartement", wel wat het zou kosten.
-      if (jaar === 0) {
-        zet('hoofd', 'Je betaalt nu niets aan een syndicus.');
-        zet('nu', '');
+      if (verschil >= 100) {
+        zet('kop', met + ' betalen jullie ' + euro(verschil) + ' per jaar minder dan nu.');
+      } else if (jaar === 0) {
+        zet('kop', 'Jullie betalen nu niets aan een syndicus. ' + naam + ' kost ' + perJaar(nieuw) + '.');
+      } else if (verschil > -100) {
+        zet('kop', met + ' betalen jullie evenveel als nu.');
       } else {
-        zet('hoofd', euro(perApp) + ' per appartement per jaar');
-        zet('nu', 'Je betaalt nu ' + euro(jaar) + ' per jaar voor het hele gebouw, met ' + n + ' appartementen.');
+        zet('kop', naam + ' kost ' + euro(-verschil) + ' per jaar meer dan nu.'
+          + (soort === 'syndicoach' ? ' Daarvoor neemt een erkende syndicus het beheer over.' : ''));
       }
-      zet('voorstel', (soort === 'syndicoach' ? 'Met Syndicoach betaal je ' : 'Met zelfbeheer op OpenVME betaal je ')
-        + euro(nieuw) + ' per jaar, of ' + euro(Math.round(nieuw / n)) + ' per appartement. ' + verschil(jaar, nieuw));
-      zet('markt', marktZin(n, jaar === 0 ? null : perApp));
 
-      klaar(soort, n + ' appartementen, betaalt nu ' + euro(jaar) + ' per jaar (' + euro(perApp) + ' per appartement), '
-        + (wil() === 'overnemen' ? 'wil het beheer uit handen geven' : 'wil zelf beheren') + ', uitkomst: '
-        + (soort === 'syndicoach' ? 'Syndicoach' : 'OpenVME'));
+      tegel('nu', perJaar(jaar), jaar === 0 ? 'Geen syndicus die jullie betalen.' : euro(perApp) + ' per appartement, voor ' + n + ' appartementen.', false);
+      tegel('syndicoach', perJaar(sc), scTekst, soort === 'syndicoach');
+      tegel('openvme', perJaar(ov), ovTekst, soort === 'openvme');
+      rij('opstart', opstart);
+      rij('markt', marktZin(n, jaar === 0 ? null : perApp));
+
+      toonResultaat(soort, n + ' appartementen, betaalt nu ' + euro(jaar) + ' per jaar (' + euro(perApp) + ' per appartement), '
+        + (wil === 'overnemen' ? 'wil het beheer uit handen geven' : 'wil zelf beheren') + ', uitkomst: '
+        + (soort === 'syndicoach' ? 'Syndicoach (' + perJaar(sc) + ')' : 'OpenVME (' + perJaar(ov) + ')'));
     }
+
+    /* ── Knoppen ─────────────────────────────────────────────────────────── */
 
     for (var i = 0; i < stappen.length; i++) {
       stappen[i].addEventListener('click', function (e) {
@@ -281,19 +369,59 @@
       });
     }
 
+    var naarKnoppen = blok.querySelectorAll('[data-naar]');
+    for (var k = 0; k < naarKnoppen.length; k++) {
+      naarKnoppen[k].addEventListener('click', function (e) {
+        naar(parseInt(e.currentTarget.getAttribute('data-naar'), 10) || 1, true);
+      });
+    }
+
+    // Stap 2: een klik is de keuze, en gaat meteen door naar stap 3.
+    for (var m = 0; m < opties.length; m++) {
+      opties[m].addEventListener('click', function (e) {
+        wil = e.currentTarget.getAttribute('data-wil');
+        for (var q = 0; q < opties.length; q++) {
+          opties[q].setAttribute('aria-pressed', opties[q] === e.currentTarget ? 'true' : 'false');
+        }
+        naar(3, true);
+      });
+    }
+
+    for (var s = 0; s < schakels.length; s++) {
+      schakels[s].addEventListener('click', function (e) {
+        zetPer(e.currentTarget.getAttribute('data-per'));
+      });
+    }
+
     vorm.addEventListener('submit', function (e) {
       e.preventDefault();
+      // Enter in een vroegere stap: naar de volgende stap, niet vergelijken.
+      if (stapNu < 3) {
+        return;
+      }
       vergelijk(false);
     });
 
-    var weetNiet = blok.querySelector('[data-sk="onbekend"]');
+    var weetNiet = een('[data-sk="onbekend"]');
     if (weetNiet) {
       weetNiet.addEventListener('click', function () {
         vergelijk(true);
       });
     }
 
+    var opnieuw = een('[data-sk="opnieuw"]');
+    if (opnieuw) {
+      opnieuw.addEventListener('click', function () {
+        resultaat.hidden = true;
+        vorm.hidden = false;
+        kies('');
+        naar(1, true);
+      });
+    }
+
     toonAantal();
+    zetPer('gebouw');
+    naar(1, false);
   }
 
   function alles() {

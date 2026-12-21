@@ -1,8 +1,8 @@
 {
   "plugin": "mymmo-cards",
-  "versie": "1.18.0",
-  "hash": "3f8e5d4597a6d91e",
-  "datum": "2026-12-21T15:36:15.000Z",
+  "versie": "1.18.1",
+  "hash": "1ec9a3aadc763caf",
+  "datum": "2026-12-21T15:57:24.000Z",
   "door": "Claude",
-  "samenvatting": "Syndicuskosten-vergelijker 1.18.0 nagekeken tegen het regelboek: geen koppen of h1 in het blok, een vlak zoals de kostencalculator zonder schaduw met een licht resultaatvlak zonder rand, enkel de focuskleur als accent, teller gelijk aan de kostencalculator, aanraakdoelen van 3rem, eigen telefoonindeling (vragen boven resultaat, velden en knoppen onder elkaar), getest op 375, 768 en 1280 px zonder horizontale schuifbalk. Zijbalk: Prijzen open, Marktprijzen en Uitzicht dicht, gesloten lijsten uit PHP, Nederlandse labels. Lint: 0 fouten."
+  "samenvatting": "Syndicuskosten-vergelijker 1.18.1: drie stappen na elkaar, resultaat als drie tegels (offerte), prijs Syndicoach = beheer + licentie, opstart apart. Een accentkleur (focus), geen schaduw, tegels onder elkaar op telefoon, aanraakdoelen 3rem, focus zichtbaar, geen beweging."
 }

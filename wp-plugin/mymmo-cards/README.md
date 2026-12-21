@@ -479,6 +479,20 @@ Uitzetten per site: `define('MYMMO_CARDS_GEEN_AUTO_UPDATE', true);` in
 
 ## Versies
 
+**1.18.1** — **Syndicuskosten-vergelijker: een stap per keer, en de echte
+prijs van Syndicoach** (vraag David). De drie vragen staan niet meer tegelijk
+op het scherm: "Stap x van 3" met drie streepjes, een vraag per keer, "Vorige"
+terug. Stap 2 is een keuze van twee grote knoppen ("Zelf beheren" / "Alles uit
+handen geven") die meteen doorgaat. In stap 3 schakel je tussen "voor het hele
+gebouw" en "per appartement", met "Ik weet het niet" ernaast. Het resultaat
+vervangt de vragen: een kop met het verschil en drie tegels zoals de offerte
+(wat jullie nu betalen, Syndicoach, OpenVME); de tegel die het best past, is
+omkaderd. De rekensom gebruikt nu de prijs uit de offerte (beheer 133 euro per
+maand plus de licentie van OpenVME per appartement, inclusief btw) in plaats
+van een vaste 1.600 euro, die de licentie vergat; de opstart (960 euro) staat
+apart. Nieuw in de zijbalk: beheer per maand, opstart, en of de licentie
+meetelt.
+
 **1.18.0** — **Nieuw blok: Syndicuskosten-vergelijker** (vraag David, lead
 magnet voor syndicoach.be en openvme.be). Drie vragen: het aantal appartementen
 (min en plus, tot het maximum van Syndicoach en dan "meer dan"), zelf beheren of

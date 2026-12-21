@@ -3,22 +3,29 @@
  * DE SYNDICUSKOSTEN-VERGELIJKER: betaal je te veel voor je syndicus?
  *
  * Een lead magnet voor syndicoach.be en openvme.be. De bezoeker beantwoordt
- * drie vragen en ziet meteen wat het gebouw per appartement betaalt, naast wat
- * professionele syndici in België gewoonlijk vragen, en wat Syndicoach of
- * zelfbeheer met OpenVME zou kosten:
+ * drie vragen, EEN PER KEER (David, 2026-12-21: alles tegelijk was te veel):
  *
  *   1. Hoeveel appartementen en handelsruimtes? (min en plus, 2 tot 25, dan
  *      "meer dan 25")
- *   2. Zelf beheren, of het beheer uit handen geven?
- *   3. Wat betaal je de syndicus per jaar? (voor het gebouw of per
+ *   2. Zelf beheren, of alles uit handen geven? (een klik gaat meteen door)
+ *   3. Wat betalen jullie de syndicus per jaar? (voor het hele gebouw of per
  *      appartement), of "Ik weet het niet".
  *
- * DE REGEL (David, 2026-12-21): betaalt het gebouw meer dan de prijs van
- * Syndicoach (1.600 euro per jaar, ongeacht het aantal kavels, tot 25 kavels),
- * dan wint Syndicoach. Anders wint zelfbeheer met OpenVME. Wie het beheer uit
- * handen wil geven, krijgt altijd Syndicoach: de persona-review toonde dat wie
- * ontzorgd wil worden, afhaakt als je hem naar zelfbeheer stuurt. Meer dan 25
- * kavels: Syndicoach beheert dat niet, en de vergelijker zegt dat.
+ * Daarna verdwijnen de vragen en staat het resultaat in het vak: een kop met
+ * het verschil, en drie tegels zoals de offerte (nu, Syndicoach, OpenVME). De
+ * tegel die het best past, is omkaderd.
+ *
+ * DE REGEL: betaalt het gebouw meer dan wat Syndicoach per jaar kost, dan wint
+ * Syndicoach. Anders wint zelfbeheer met OpenVME. Wat Syndicoach per jaar
+ * kost, komt uit de offerte (2026-12, inclusief btw): het beheer per maand voor
+ * het hele gebouw (133 euro), plus de licentie van OpenVME per appartement per
+ * maand (4 euro), die de VME ook bij Syndicoach betaalt. De opstart (960 euro,
+ * eenmalig) staat apart onder het resultaat. Eerst stond hier een vaste 1.600
+ * euro per jaar: dat vergat de licentie en toonde dus te veel besparing.
+ * Wie het beheer uit handen wil geven, krijgt altijd Syndicoach: de
+ * persona-review toonde dat wie ontzorgd wil worden, afhaakt als je hem naar
+ * zelfbeheer stuurt. Meer dan 25 kavels: Syndicoach beheert dat niet, en de
+ * vergelijker zegt dat.
  *
  * DE PRIJZEN EN MARKTBANDEN STAAN IN DE ZIJBALK, zoals bij de kostencalculator:
  * een nieuwe prijs is een wijziging in de editor, geen nieuwe versie.
@@ -145,14 +152,18 @@ final class Mymmo_Cards_Syndicuskosten {
         return [
             'align'           => ['type' => 'string', 'default' => 'wide'],
             'kavels'          => ['type' => 'number', 'default' => 6],
-            // Syndicoach: een prijs per jaar voor het hele gebouw, tot zoveel kavels.
-            'prijsSyndicoach' => ['type' => 'number', 'default' => 1600],
-            'maxSyndicoach'   => ['type' => 'number', 'default' => 25],
-            // OpenVME: per kavel per maand, plus een vaste kost per maand (de bankrekeningen).
+            // Syndicoach (de offerte, 2026-12): beheer per maand voor het hele
+            // gebouw, een eenmalige opstart, tot zoveel appartementen.
+            'syndicoachMaand'  => ['type' => 'number', 'default' => 133],
+            'syndicoachOpstart' => ['type' => 'number', 'default' => 960],
+            'maxSyndicoach'    => ['type' => 'number', 'default' => 25],
+            // De licentie van OpenVME betaalt de VME ook bij Syndicoach.
+            'licentieMee'      => ['type' => 'boolean', 'default' => true],
+            // OpenVME: per appartement per maand, plus een vaste kost per maand (de bankrekeningen).
             'openvmeKavel'    => ['type' => 'number', 'default' => 4],
             'openvmeVast'     => ['type' => 'number', 'default' => 9],
             // De markt (David, 2026-12-21). Klein = per maand voor het hele
-            // gebouw; midden en groot = per kavel per maand.
+            // gebouw; midden en groot = per appartement per maand.
             'kleinTot'        => ['type' => 'number', 'default' => 6],
             'kleinMin'        => ['type' => 'number', 'default' => 150],
             'kleinMax'        => ['type' => 'number', 'default' => 300],
@@ -161,8 +172,8 @@ final class Mymmo_Cards_Syndicuskosten {
             'middenMax'       => ['type' => 'number', 'default' => 28],
             'grootMin'        => ['type' => 'number', 'default' => 13],
             'grootMax'        => ['type' => 'number', 'default' => 24],
-            'bron'            => ['type' => 'string', 'default' => 'Gangbare tarieven van professionele syndici in België.'],
-            // Een lettergrootte van het thema (slug) voor het bedrag. Leeg = de grootste.
+            'bron'            => ['type' => 'string', 'default' => 'Gangbare tarieven van professionele syndici in België. Alle bedragen inclusief btw.'],
+            // Een lettergrootte van het thema (slug) voor de bedragen. Leeg = de grootste.
             'groot'           => ['type' => 'string', 'default' => ''],
             'vlak'            => ['type' => 'string', 'default' => 'grijs'],
             'achtergrond'     => ['type' => 'string', 'default' => ''],
@@ -210,84 +221,126 @@ final class Mymmo_Cards_Syndicuskosten {
         $id = function_exists('wp_unique_id') ? wp_unique_id('mymmo-sk-') : 'mymmo-sk-' . wp_rand();
 
         $data = [
-            'class'                 => implode(' ', $klassen),
-            'style'                 => implode(';', $stijl),
-            'data-mymmo-sk'         => '1',
-            'data-kavels'           => (string) $kavels,
-            'data-min'              => (string) self::MIN,
-            'data-max'              => (string) $max,
-            'data-syndicoach'       => (string) self::getal($attrs['prijsSyndicoach'] ?? 1600, 1600),
-            'data-openvme-kavel'    => (string) self::getal($attrs['openvmeKavel'] ?? 4, 4),
-            'data-openvme-vast'     => (string) self::getal($attrs['openvmeVast'] ?? 9, 9),
-            'data-klein-tot'        => (string) self::getal($attrs['kleinTot'] ?? 6, 6, self::MIN, 200),
-            'data-klein-min'        => (string) self::getal($attrs['kleinMin'] ?? 150, 150),
-            'data-klein-max'        => (string) self::getal($attrs['kleinMax'] ?? 300, 300),
-            'data-midden-tot'       => (string) self::getal($attrs['middenTot'] ?? 15, 15, self::MIN, 200),
-            'data-midden-min'       => (string) self::getal($attrs['middenMin'] ?? 18, 18),
-            'data-midden-max'       => (string) self::getal($attrs['middenMax'] ?? 28, 28),
-            'data-groot-min'        => (string) self::getal($attrs['grootMin'] ?? 13, 13),
-            'data-groot-max'        => (string) self::getal($attrs['grootMax'] ?? 24, 24),
+            'class'              => implode(' ', $klassen),
+            'style'              => implode(';', $stijl),
+            'data-mymmo-sk'      => '1',
+            'data-kavels'        => (string) $kavels,
+            'data-min'           => (string) self::MIN,
+            'data-max'           => (string) $max,
+            'data-sc-maand'      => (string) self::getal($attrs['syndicoachMaand'] ?? 133, 133),
+            'data-sc-opstart'    => (string) self::getal($attrs['syndicoachOpstart'] ?? 960, 960),
+            'data-sc-licentie'   => (($attrs['licentieMee'] ?? true) === false) ? '0' : '1',
+            'data-openvme-kavel' => (string) self::getal($attrs['openvmeKavel'] ?? 4, 4),
+            'data-openvme-vast'  => (string) self::getal($attrs['openvmeVast'] ?? 9, 9),
+            'data-klein-tot'     => (string) self::getal($attrs['kleinTot'] ?? 6, 6, self::MIN, 200),
+            'data-klein-min'     => (string) self::getal($attrs['kleinMin'] ?? 150, 150),
+            'data-klein-max'     => (string) self::getal($attrs['kleinMax'] ?? 300, 300),
+            'data-midden-tot'    => (string) self::getal($attrs['middenTot'] ?? 15, 15, self::MIN, 200),
+            'data-midden-min'    => (string) self::getal($attrs['middenMin'] ?? 18, 18),
+            'data-midden-max'    => (string) self::getal($attrs['middenMax'] ?? 28, 28),
+            'data-groot-min'     => (string) self::getal($attrs['grootMin'] ?? 13, 13),
+            'data-groot-max'     => (string) self::getal($attrs['grootMax'] ?? 24, 24),
         ];
 
-        $bron = trim((string) ($attrs['bron'] ?? ''));
+        $bron   = trim((string) ($attrs['bron'] ?? ''));
+        $bedrag = self::groot_klassen($attrs);
 
         $html = '<div ' . self::wikkel($data) . '>'
             . '<div class="mymmo-sk-vak">'
-            . self::vragen($id, $kavels, $max)
-            . '<div class="mymmo-sk-resultaat" id="' . esc_attr($id) . '-resultaat" tabindex="-1">'
-            . '<p class="mymmo-sk-wacht" data-sk="wacht">Beantwoord de drie vragen. Je vergelijking verschijnt hier.</p>'
-            . '<div class="mymmo-sk-cijfers" data-sk="cijfers" aria-live="polite" aria-atomic="true">'
-            . '<p class="mymmo-sk-hoofd" data-sk-rij="hoofd" hidden><strong class="' . esc_attr(self::groot_klassen($attrs)) . '" data-sk="hoofd"></strong></p>'
-            . '<p class="mymmo-sk-zin" data-sk-rij="nu" hidden><span data-sk="nu"></span></p>'
-            . '<p class="mymmo-sk-zin" data-sk-rij="voorstel" hidden><strong data-sk="voorstel"></strong></p>'
+            . self::vragen($id, $kavels)
+            . '<div class="mymmo-sk-resultaat" data-sk="resultaat" tabindex="-1" hidden>'
+            . '<div class="mymmo-sk-cijfers" aria-live="polite">'
+            . '<p class="mymmo-sk-kop"><strong data-sk="kop"></strong></p>'
+            . '<div class="mymmo-sk-tegels">'
+            . self::tegel('nu', 'Wat jullie nu betalen', $bedrag)
+            . self::tegel('syndicoach', 'Met Syndicoach', $bedrag)
+            . self::tegel('openvme', 'Zelf beheren met OpenVME', $bedrag)
+            . '</div>'
+            . '<p class="mymmo-sk-zin" data-sk-rij="opstart" hidden><span data-sk="opstart"></span></p>'
             . '<p class="mymmo-sk-zin" data-sk-rij="markt" hidden><span data-sk="markt"></span></p>'
             . '</div>'
             . '<div class="mymmo-sk-uitkomsten">' . $uitkomsten . '</div>'
-            . ($bron !== '' ? '<p class="mymmo-sk-noot" data-sk-rij="bron" hidden>' . esc_html($bron) . '</p>' : '')
+            . ($bron !== '' ? '<p class="mymmo-sk-noot">' . esc_html($bron) . '</p>' : '')
+            . '<div class="mymmo-sk-knoppen"><button type="button" class="mymmo-sk-terug" data-sk="opnieuw">Opnieuw vergelijken</button></div>'
             . '</div>'
             . '</div>';
 
         return $html . '</div>';
     }
 
-    /** De drie vragen. Zonder JavaScript staan ze er, maar rekent er niets. */
-    private static function vragen(string $id, int $kavels, int $max): string {
+    /** Een tegel van het resultaat, zoals de tegels van de offerte. */
+    private static function tegel(string $naam, string $label, string $bedragKlassen): string {
+        return '<div class="mymmo-sk-tegel" data-tegel="' . esc_attr($naam) . '">'
+            . '<p class="mymmo-sk-tegellabel"><span>' . esc_html($label) . '</span>'
+            . '<span class="mymmo-sk-badge" data-sk="' . esc_attr($naam) . '-badge" hidden></span></p>'
+            . '<p class="mymmo-sk-tegelbedrag"><strong class="' . esc_attr($bedragKlassen) . '" data-sk="' . esc_attr($naam) . '-bedrag"></strong></p>'
+            . '<p class="mymmo-sk-tegeltekst" data-sk="' . esc_attr($naam) . '-tekst"></p>'
+            . '</div>';
+    }
+
+    /**
+     * De drie stappen. Er staat er telkens een; het script toont de volgende.
+     * Zonder JavaScript staat enkel de eerste stap er, en rekent er niets.
+     */
+    private static function vragen(string $id, int $kavels): string {
+        $streep = '<span class="mymmo-sk-streep"></span>';
+
         return '<form class="mymmo-sk-vragen" data-sk="vragen" novalidate>'
+            . '<div class="mymmo-sk-voortgang">'
+            . '<p class="mymmo-sk-stapnr" data-sk="stapnr">Stap 1 van 3</p>'
+            . '<div class="mymmo-sk-balk" data-sk="balk" aria-hidden="true">' . $streep . $streep . $streep . '</div>'
+            . '</div>'
+
             // 1. Het aantal
-            . '<div class="mymmo-sk-vraag mymmo-sk-vraag--rij">'
-            . '<span class="mymmo-sk-label" id="' . esc_attr($id) . '-aantal"><strong>Hoeveel appartementen en handelsruimtes telt je gebouw?</strong></span>'
-            . '<div class="mymmo-sk-teller" role="group" aria-labelledby="' . esc_attr($id) . '-aantal">'
+            . '<div class="mymmo-sk-stapblok" data-stapblok="1">'
+            . '<p class="mymmo-sk-vraagtitel" id="' . esc_attr($id) . '-v1" tabindex="-1"><strong>Hoeveel appartementen en handelsruimtes telt jullie gebouw?</strong></p>'
+            . '<p class="mymmo-sk-hulp">Garages en bergingen tel je niet mee.</p>'
+            . '<div class="mymmo-sk-teller" role="group" aria-labelledby="' . esc_attr($id) . '-v1">'
             . '<button type="button" class="mymmo-sk-stap mymmo-sk-stap--min" data-stap="-1" aria-label="Eén appartement minder"' . ($kavels <= self::MIN ? ' disabled' : '') . '></button>'
             . '<span class="mymmo-sk-aantal" data-sk="aantal" aria-live="polite">' . $kavels . '</span>'
             . '<button type="button" class="mymmo-sk-stap mymmo-sk-stap--plus" data-stap="1" aria-label="Eén appartement meer"></button>'
             . '</div>'
+            . '<div class="mymmo-sk-knoppen">'
+            . '<button type="button" class="mymmo-sk-knop wp-element-button" data-naar="2">Volgende</button>'
             . '</div>'
-            // 2. Zelf of uit handen
-            . '<fieldset class="mymmo-sk-vraag mymmo-sk-keuze">'
-            . '<legend class="mymmo-sk-label"><strong>Wat wil je?</strong></legend>'
-            . '<label class="mymmo-sk-optie"><input class="mymmo-sk-radio" type="radio" name="' . esc_attr($id) . '-wil" value="zelf" checked> <span>Zelf beheren, met hulp als het moeilijk wordt</span></label>'
-            . '<label class="mymmo-sk-optie"><input class="mymmo-sk-radio" type="radio" name="' . esc_attr($id) . '-wil" value="overnemen"> <span>Het beheer uit handen geven</span></label>'
-            . '</fieldset>'
-            // 3. Het bedrag
-            . '<div class="mymmo-sk-vraag">'
-            . '<label class="mymmo-sk-label" for="' . esc_attr($id) . '-bedrag"><strong>Wat betaal je de syndicus per jaar?</strong></label>'
-            . '<div class="mymmo-sk-bedrag">'
+            . '</div>'
+
+            // 2. Zelf of uit handen: een klik is een keuze en gaat meteen door.
+            . '<div class="mymmo-sk-stapblok" data-stapblok="2" hidden>'
+            . '<p class="mymmo-sk-vraagtitel" id="' . esc_attr($id) . '-v2" tabindex="-1"><strong>Hoe willen jullie het beheer regelen?</strong></p>'
+            . '<div class="mymmo-sk-opties" role="group" aria-labelledby="' . esc_attr($id) . '-v2">'
+            . '<button type="button" class="mymmo-sk-optie" data-wil="zelf" aria-pressed="false">'
+            . '<strong>Zelf beheren</strong>'
+            . '<span>Jullie houden het beheer in eigen handen. Syndicoach helpt bij de lastige taken.</span>'
+            . '</button>'
+            . '<button type="button" class="mymmo-sk-optie" data-wil="overnemen" aria-pressed="false">'
+            . '<strong>Alles uit handen geven</strong>'
+            . '<span>Een erkende syndicus neemt het dagelijks beheer over.</span>'
+            . '</button>'
+            . '</div>'
+            . '<div class="mymmo-sk-knoppen">'
+            . '<button type="button" class="mymmo-sk-terug" data-naar="1">Vorige</button>'
+            . '</div>'
+            . '</div>'
+
+            // 3. Het bedrag, of "Ik weet het niet"
+            . '<div class="mymmo-sk-stapblok" data-stapblok="3" hidden>'
+            . '<p class="mymmo-sk-vraagtitel" id="' . esc_attr($id) . '-v3" tabindex="-1"><label for="' . esc_attr($id) . '-bedrag"><strong>Wat betalen jullie nu per jaar aan de syndicus?</strong></label></p>'
+            . '<div class="mymmo-sk-schakel" role="group" aria-label="Voor wie geldt het bedrag?">'
+            . '<button type="button" class="mymmo-sk-schakelknop" data-per="gebouw" aria-pressed="true">Voor het hele gebouw</button>'
+            . '<button type="button" class="mymmo-sk-schakelknop" data-per="appartement" aria-pressed="false">Per appartement</button>'
+            . '</div>'
             . '<span class="mymmo-sk-veld">'
             . '<span class="mymmo-sk-munt" aria-hidden="true">€</span>'
-            . '<input class="mymmo-sk-invoer" type="text" inputmode="decimal" autocomplete="off" id="' . esc_attr($id) . '-bedrag" data-sk="bedrag" aria-describedby="' . esc_attr($id) . '-hulp ' . esc_attr($id) . '-fout">'
+            . '<input class="mymmo-sk-invoer" type="text" inputmode="decimal" autocomplete="off" id="' . esc_attr($id) . '-bedrag" data-sk="bedrag" placeholder="bijvoorbeeld 2.400" aria-describedby="' . esc_attr($id) . '-hulp ' . esc_attr($id) . '-fout">'
             . '</span>'
-            . '<select class="mymmo-sk-per" data-sk="per" aria-label="Waarvoor betaal je dat bedrag?">'
-            . '<option value="gebouw">voor het hele gebouw</option>'
-            . '<option value="appartement">per appartement</option>'
-            . '</select>'
-            . '</div>'
             . '<p class="mymmo-sk-hulp" id="' . esc_attr($id) . '-hulp">Kijk in je jaarafrekening naar het ereloon of de beheerskosten van de syndicus. Niet je maandelijks voorschot: daar zitten ook verzekering, schoonmaak en energie in.</p>'
             . '<p class="mymmo-sk-fout" id="' . esc_attr($id) . '-fout" data-sk="fout" aria-live="polite" hidden>Vul een bedrag in, of kies Ik weet het niet.</p>'
-            . '</div>'
-            // De knoppen
             . '<div class="mymmo-sk-knoppen">'
-            . '<button type="submit" class="mymmo-sk-knop wp-element-button">Vergelijk mijn gebouw</button>'
+            . '<button type="submit" class="mymmo-sk-knop wp-element-button">Toon mijn vergelijking</button>'
             . '<button type="button" class="mymmo-sk-weetniet" data-sk="onbekend">Ik weet het niet</button>'
+            . '<button type="button" class="mymmo-sk-terug" data-naar="2">Vorige</button>'
+            . '</div>'
             . '</div>'
             . '</form>';
     }
