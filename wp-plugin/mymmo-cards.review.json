@@ -1,8 +1,8 @@
 {
   "plugin": "mymmo-cards",
-  "versie": "1.17.7",
-  "hash": "14611ee470ec6a76",
-  "datum": "2026-12-18T15:56:29.000Z",
+  "versie": "1.18.0",
+  "hash": "3f8e5d4597a6d91e",
+  "datum": "2026-12-21T15:36:15.000Z",
   "door": "Claude",
-  "samenvatting": "Team 1.17.7 (na master 1.17.6): schakelaar Functie tonen in het eerste paneel, standaard aan zodat bestaande pagina's niet veranderen. Enkel de functie-alinea valt weg; naam blijft hoofdelement, geen CSS-wijziging, mobiel en toegankelijkheid ongewijzigd. Lint 0 fouten."
+  "samenvatting": "Syndicuskosten-vergelijker 1.18.0 nagekeken tegen het regelboek: geen koppen of h1 in het blok, een vlak zoals de kostencalculator zonder schaduw met een licht resultaatvlak zonder rand, enkel de focuskleur als accent, teller gelijk aan de kostencalculator, aanraakdoelen van 3rem, eigen telefoonindeling (vragen boven resultaat, velden en knoppen onder elkaar), getest op 375, 768 en 1280 px zonder horizontale schuifbalk. Zijbalk: Prijzen open, Marktprijzen en Uitzicht dicht, gesloten lijsten uit PHP, Nederlandse labels. Lint: 0 fouten."
 }

@@ -1,0 +1,31 @@
+/**
+ * De syndicuskosten-vergelijker -- enkel wat in de editor anders is.
+ *
+ * Op de pagina staat er telkens een uitkomst, die het script kiest. In de
+ * editor staan ze alle vier onder elkaar, elk met een labeltje dat zegt wanneer
+ * ze verschijnt. Dat labeltje komt niet op de site.
+ */
+
+.mymmo-sk .mymmo-sk-soort {
+  /* Een labeltje van de editor, geen tekst van de pagina: een pil met een
+     stippellijn, zoals bij de veelgestelde vragen. */
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 2px 10px;
+  border: var(--mymmo-rand) dashed var(--mymmo-kleur-focus);
+  border-radius: var(--mymmo-afronding-rond);
+  background-color: var(--mymmo-kleur-vlak-licht);
+  color: var(--mymmo-kleur-focus);
+}
+
+.mymmo-sk .mymmo-sk-uitkomsten-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mymmo-ruimte-krap);
+}
+
+@media (max-width: 639.98px) {
+  .mymmo-sk .mymmo-sk-uitkomsten-editor {
+    gap: var(--mymmo-ruimte-krap-telefoon);
+  }
+}

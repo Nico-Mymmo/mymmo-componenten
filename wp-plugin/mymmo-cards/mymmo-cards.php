@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Mymmo Componenten
  * Description:       Bouwstenen voor de blok-editor: de kaartenstapel en de markeerstift. Elk component bezit geometrie en gedrag, nooit typografie -- de letter komt altijd uit het thema.
- * Version:           1.17.7
+ * Version:           1.18.0
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Mymmo
@@ -107,7 +107,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('MYMMO_CARDS_VERSION', '1.17.7');
+define('MYMMO_CARDS_VERSION', '1.18.0');
 define('MYMMO_CARDS_FILE', __FILE__);
 define('MYMMO_CARDS_DIR', plugin_dir_path(__FILE__));
 define('MYMMO_CARDS_URL', plugin_dir_url(__FILE__));
@@ -148,6 +148,7 @@ function mymmo_cards_componenten(): array {
         'class-productfeature-header.php' => 'Mymmo_Cards_Productfeature_Header',
         'class-team.php'                  => 'Mymmo_Cards_Team',
         'class-team-overnemen.php'        => 'Mymmo_Cards_Team_Overnemen',
+        'class-syndicuskosten.php'        => 'Mymmo_Cards_Syndicuskosten',
     ];
 }
 

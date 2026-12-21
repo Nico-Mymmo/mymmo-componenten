@@ -13,6 +13,7 @@ regel CSS. Wat erin zit:
 | **Productfeature-header** | dezelfde feature als header bovenaan een pagina: gecentreerd met het beeld paginabreed eronder, tekst en beeld naast elkaar, of een gekleurd vlak met swirl. Knoppen zet je zelf in het blok. |
 | **Productfeature** | een feature uit de bibliotheek van de Operations Manager (Productfeatures): beeld links of rechts, met label, titel, uitleg, USP's en een knop naar keuze. |
 | **Team** | een blok en een lijst. Wie er werkt, met foto, naam en functie, uit de lijst Team in wp-admin. De tekst over iemand verschijnt in de foto bij aanwijzen of tikken; op een telefoon veeg je door het team. |
+| **Syndicuskosten-vergelijker** | een lead magnet: de bezoeker vult het aantal appartementen, zelf beheren of uit handen geven, en wat hij de syndicus betaalt, en ziet meteen zijn kost per appartement naast de markt, Syndicoach en OpenVME. Vier uitkomsten met eigen tekst en knoppen. |
 | **Knop die een venster opent** | de gewone WordPress-knop, met één keuze erbij: welk tabblad van welke pop-up hij opent. |
 
 Elk component volgt dezelfde regel: **geometrie en gedrag, nooit typografie**. In
@@ -477,6 +478,20 @@ Uitzetten per site: `define('MYMMO_CARDS_GEEN_AUTO_UPDATE', true);` in
 `wp-config.php`. De nieuwe versie staat dan nog wel onder Updates.
 
 ## Versies
+
+**1.18.0** — **Nieuw blok: Syndicuskosten-vergelijker** (vraag David, lead
+magnet voor syndicoach.be en openvme.be). Drie vragen: het aantal appartementen
+(min en plus, tot het maximum van Syndicoach en dan "meer dan"), zelf beheren of
+het beheer uit handen geven, en wat het gebouw de syndicus per jaar betaalt (voor
+het gebouw of per appartement), of "Ik weet het niet". Het resultaat toont de kost
+per appartement, de marktband voor die grootte, en wat Syndicoach of OpenVME zou
+kosten. De regel: meer dan de prijs van Syndicoach (standaard 1.600 euro per jaar,
+tot 25 appartementen) of het beheer uit handen geven = Syndicoach; anders
+OpenVME; boven 25 een eigen uitkomst; geen bedrag = de contractaudit. Prijzen en
+marktbanden staan in de zijbalk. De tekst na het resultaat zijn vier kinderen
+"Uitkomst" met gewone blokken. Het resultaat gaat als zin naar een veld met de
+klasse `mymmo-syndicuskosten-veld` in een formulier op de pagina, en als
+`mymmo_syndicuskosten` naar de dataLayer.
 
 **1.17.7** — **Team: functie aan of uit** (vraag David). Nieuwe schakelaar
 "Functie tonen" in het eerste paneel van het blok Team. Uit = enkel de naam

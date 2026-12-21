@@ -1,0 +1,344 @@
+/**
+ * De syndicuskosten-vergelijker -- geometrie, nooit typografie.
+ *
+ * OP EEN COMPUTER (vanaf 782px) staan de vragen links en het resultaat rechts,
+ * elk de helft van het vak. Het resultaat heeft van bij het begin zijn plaats
+ * (met een zin die zegt dat het daar komt): zo springt er niets als het
+ * verschijnt.
+ *
+ * SMALLER DAN 782PX staan de vragen boven het resultaat: eerst de vragen, dan
+ * het antwoord. Het script brengt het resultaat in beeld na de vergelijking.
+ *
+ * Het vak is een vlak zoals een kaart en zoals de kostencalculator (zelfde
+ * opvulling, zelfde afronding), zonder schaduw. Het resultaat is een licht vlak
+ * erin, zonder rand: een vlak op een vlak, geen dubbele omlijsting.
+ *
+ * Velden en keuzes zijn pillen met de ene rand en de ene lijnkleur van de
+ * huisstijl, net als de teller van de kostencalculator. De gekozen optie krijgt
+ * de kleur van de focusring: de enige accentkleur in het blok.
+ *
+ * De lettergrootte van het bedrag komt uit het thema (`has-<slug>-font-size`,
+ * gezet in class-syndicuskosten.php); hier staat geen enkele maat voor tekst.
+ */
+
+.mymmo-sk {
+  --mk-pad: var(--mymmo-ruimte-normaal);
+  /* De kleine ruimtes binnen een vraag en in een pil: kleiner dan de krapste
+     ruimte van de huisstijl, die voor de opvulling van een vlak is. */
+  --mk-sk-kier: 0.5rem;
+  --mk-sk-pil: 1rem;
+}
+
+.mymmo-sk.mymmo-sk--pad-krap { --mk-pad: var(--mymmo-ruimte-krap); }
+.mymmo-sk.mymmo-sk--pad-ruim { --mk-pad: var(--mymmo-ruimte-ruim); }
+
+/* Wit: de kleur van de pagina, voor een vak op een gekleurde sectie. */
+.mymmo-sk.mymmo-sk--vlak-wit { --mk-sk-vlak: var(--mymmo-kleur-pagina); }
+
+/* ── Het vak: vragen links, resultaat rechts ──────────────────────────────── */
+
+.mymmo-sk .mymmo-sk-vak {
+  display: flex;
+  align-items: stretch;
+  gap: var(--mk-pad);
+  padding: var(--mk-pad);
+  border-radius: var(--mymmo-afronding-l);
+  background-color: var(--mk-sk-bg, var(--mk-sk-vlak, var(--mymmo-kleur-vlak)));
+}
+
+.mymmo-sk .mymmo-sk-vragen,
+.mymmo-sk .mymmo-sk-resultaat {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--mymmo-ruimte-krap);
+  min-width: 0;
+  margin: 0;
+}
+
+.mymmo-sk .mymmo-sk-resultaat {
+  padding: var(--mymmo-ruimte-krap);
+  border-radius: var(--mymmo-afronding-l);
+  background-color: var(--mymmo-kleur-vlak-licht);
+}
+
+.mymmo-sk .mymmo-sk-resultaat:focus {
+  outline: none;
+}
+
+.mymmo-sk .mymmo-sk-resultaat:focus-visible {
+  outline: var(--mymmo-focus);
+  outline-offset: var(--mymmo-focus-afstand);
+}
+
+/* ── Een vraag ────────────────────────────────────────────────────────────── */
+
+.mymmo-sk .mymmo-sk-vraag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mk-sk-kier);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mymmo-sk .mymmo-sk-vraag--rij {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mymmo-ruimte-krap);
+}
+
+.mymmo-sk .mymmo-sk-label {
+  padding: 0;
+}
+
+/* De zinnen onder een vraag en onder het resultaat: de tekstkleur, zacht.
+   Haalt op het vlak nog 4,5:1, zoals de noot van de kostencalculator. */
+.mymmo-sk .mymmo-sk-hulp,
+.mymmo-sk .mymmo-sk-noot,
+.mymmo-sk .mymmo-sk-wacht {
+  margin: 0;
+  opacity: 0.75;
+}
+
+.mymmo-sk .mymmo-sk-fout {
+  margin: 0;
+}
+
+/* ── De teller: min, het aantal, plus (zoals de kostencalculator) ─────────── */
+
+.mymmo-sk .mymmo-sk-teller {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  border: var(--mymmo-rand) solid var(--mymmo-kleur-lijn);
+  border-radius: var(--mymmo-afronding-rond);
+  background-color: var(--mymmo-kleur-vlak-licht);
+}
+
+.mymmo-sk .mymmo-sk-stap {
+  position: relative;
+  width: 3rem;
+  height: 3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mymmo-afronding-rond);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mymmo-sk .mymmo-sk-stap:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Min en plus: twee streepjes in de tekstkleur, getekend met CSS. */
+.mymmo-sk .mymmo-sk-stap::before,
+.mymmo-sk .mymmo-sk-stap--plus::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.875rem;
+  height: 2px;
+  background-color: currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.mymmo-sk .mymmo-sk-stap--plus::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.mymmo-sk .mymmo-sk-aantal {
+  min-width: 3ch;
+  padding-inline: calc(var(--mk-sk-kier) / 2);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ── Zelf of uit handen: twee pillen met een keuzerondje ──────────────────── */
+
+.mymmo-sk .mymmo-sk-optie {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-sk-kier);
+  min-height: 3rem;
+  padding: var(--mk-sk-kier) var(--mk-sk-pil);
+  border: var(--mymmo-rand) solid var(--mymmo-kleur-lijn);
+  border-radius: var(--mymmo-afronding-rond);
+  background-color: var(--mymmo-kleur-vlak-licht);
+  cursor: pointer;
+}
+
+.mymmo-sk .mymmo-sk-optie:has(.mymmo-sk-radio:checked) {
+  border-color: var(--mymmo-kleur-focus);
+}
+
+.mymmo-sk .mymmo-sk-radio {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--mymmo-kleur-focus);
+}
+
+/* ── Het bedrag: een veld met het euroteken, en voor wat ──────────────────── */
+
+.mymmo-sk .mymmo-sk-bedrag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mk-sk-kier);
+}
+
+.mymmo-sk .mymmo-sk-veld {
+  display: flex;
+  flex: 1 1 8rem;
+  align-items: center;
+  gap: calc(var(--mk-sk-kier) / 2);
+  min-height: 3rem;
+  padding-inline: var(--mk-sk-pil);
+  border: var(--mymmo-rand) solid var(--mymmo-kleur-lijn);
+  border-radius: var(--mymmo-afronding-rond);
+  background-color: var(--mymmo-kleur-vlak-licht);
+}
+
+.mymmo-sk .mymmo-sk-veld:focus-within {
+  outline: var(--mymmo-focus);
+  outline-offset: var(--mymmo-focus-afstand);
+}
+
+.mymmo-sk .mymmo-sk-invoer {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* De focus staat op het veld eromheen (:focus-within hierboven). */
+.mymmo-sk .mymmo-sk-invoer:focus {
+  outline: none;
+}
+
+.mymmo-sk .mymmo-sk-invoer[aria-invalid="true"] {
+  text-decoration: underline wavy;
+}
+
+.mymmo-sk .mymmo-sk-per {
+  flex: 0 1 auto;
+  min-height: 3rem;
+  margin: 0;
+  padding-inline: var(--mk-sk-pil);
+  border: var(--mymmo-rand) solid var(--mymmo-kleur-lijn);
+  border-radius: var(--mymmo-afronding-rond);
+  background-color: var(--mymmo-kleur-vlak-licht);
+  color: inherit;
+}
+
+/* ── De knoppen ───────────────────────────────────────────────────────────── */
+
+.mymmo-sk .mymmo-sk-knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mymmo-ruimte-krap);
+}
+
+.mymmo-sk .mymmo-sk-knop {
+  min-height: 3rem;
+  cursor: pointer;
+}
+
+/* "Ik weet het niet": een tweede, lichtere keuze. Geen knopvlak, wel een
+   aanraakdoel van 3rem hoog. */
+.mymmo-sk .mymmo-sk-weetniet {
+  min-height: 3rem;
+  margin: 0;
+  padding: 0 calc(var(--mk-sk-kier) / 2);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.mymmo-sk .mymmo-sk-stap:focus-visible,
+.mymmo-sk .mymmo-sk-radio:focus-visible,
+.mymmo-sk .mymmo-sk-per:focus-visible,
+.mymmo-sk .mymmo-sk-knop:focus-visible,
+.mymmo-sk .mymmo-sk-weetniet:focus-visible {
+  outline: var(--mymmo-focus);
+  outline-offset: var(--mymmo-focus-afstand);
+}
+
+/* ── Het resultaat ────────────────────────────────────────────────────────── */
+
+.mymmo-sk .mymmo-sk-cijfers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mk-sk-kier);
+}
+
+.mymmo-sk .mymmo-sk-cijfers > p {
+  margin: 0;
+}
+
+.mymmo-sk .mymmo-sk-groot {
+  display: block;
+}
+
+/* De eerste en de laatste marge van het thema vallen weg in een uitkomst. */
+.mymmo-sk .mymmo-sk-uitkomst > :first-child { margin-top: 0; }
+.mymmo-sk .mymmo-sk-uitkomst > :last-child { margin-bottom: 0; }
+
+/* ── Smal en telefoon ─────────────────────────────────────────────────────── */
+
+@media (max-width: 781px) {
+  .mymmo-sk.mymmo-sk--pad-krap { --mk-pad: var(--mymmo-ruimte-krap-telefoon); }
+  .mymmo-sk.mymmo-sk--pad-normaal { --mk-pad: var(--mymmo-ruimte-normaal-telefoon); }
+  .mymmo-sk.mymmo-sk--pad-ruim { --mk-pad: var(--mymmo-ruimte-ruim-telefoon); }
+
+  .mymmo-sk .mymmo-sk-vak {
+    flex-direction: column;
+  }
+
+  .mymmo-sk .mymmo-sk-vragen,
+  .mymmo-sk .mymmo-sk-resultaat {
+    flex: 0 0 auto;
+  }
+
+  .mymmo-sk .mymmo-sk-resultaat {
+    padding: var(--mymmo-ruimte-krap-telefoon);
+  }
+}
+
+@media (max-width: 639.98px) {
+  /* De vraag boven de teller: naast elkaar breekt de lange vraag in drie. */
+  .mymmo-sk .mymmo-sk-vraag--rij {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--mk-sk-kier);
+  }
+
+  /* Het bedrag en "voor het hele gebouw" elk op een eigen regel, even breed. */
+  .mymmo-sk .mymmo-sk-bedrag {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mymmo-sk .mymmo-sk-veld,
+  .mymmo-sk .mymmo-sk-per {
+    flex: 0 0 auto;
+  }
+
+  /* De vergelijkknop over de hele breedte, "Ik weet het niet" eronder. */
+  .mymmo-sk .mymmo-sk-knoppen {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--mymmo-ruimte-krap-telefoon);
+  }
+}
