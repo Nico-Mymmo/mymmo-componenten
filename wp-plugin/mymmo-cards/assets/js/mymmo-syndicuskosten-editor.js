@@ -310,7 +310,7 @@
           el('div', { className: 'mymmo-sk-tegels' },
             tegel('Wat jullie nu betalen'), tegel('Met Syndicoach', true), tegel('Zelf beheren met OpenVME'))),
         el('div', uitkomsten.props, uitkomsten.kinderen),
-        a.bron ? el('p', { className: 'mymmo-sk-noot' + (K.groottes && K.groottes.length ? ' has-' + K.groottes[0].slug + '-font-size' : '') }, a.bron) : null,
+        a.bron ? el('p', { className: 'mymmo-sk-noot' + (K.klein ? ' has-' + K.klein + '-font-size' : '') }, a.bron) : null,
         el('div', { className: 'mymmo-sk-knoppen' }, el('span', { className: 'mymmo-sk-terug' }, 'Opnieuw vergelijken'))
       );
 

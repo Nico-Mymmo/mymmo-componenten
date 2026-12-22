@@ -119,6 +119,7 @@ final class Mymmo_Cards_Syndicuskosten {
             'vlakken'     => self::keuzes(self::vlakken()),
             'soorten'     => self::keuzes(self::soorten()),
             'groottes'    => Mymmo_Cards_Stappen::lettergroottes(),
+            'klein'       => self::klein_slug(),
             'min'         => self::MIN,
         ]);
 
@@ -375,15 +376,56 @@ final class Mymmo_Cards_Syndicuskosten {
     }
 
     /**
-     * De klassen van de bron onder de knop: de kleinste lettergrootte van het
-     * thema (David, 2026-12-22: "copy onder de knop kleiner"). Hier staat geen
-     * maat: het thema beslist hoe klein.
+     * De klassen van de bron onder de knop: de lettergrootte van het thema die
+     * het dichtst bij 12px ligt (David, 2026-12-22). Een maat zelf zetten mag
+     * niet (geen typografie in een component); kiezen uit de maten van het
+     * thema wel. De eerste maat van de lijst bleek op syndicoach.be de
+     * grootste te zijn, dus kiezen we op de maat zelf, niet op de volgorde.
      */
     private static function klein_klassen(): string {
-        $groottes = array_column(Mymmo_Cards_Stappen::lettergroottes(), 'slug');
-        $klein    = $groottes === [] ? '' : (string) reset($groottes);
+        $klein = self::klein_slug();
 
-        return 'mymmo-sk-noot' . ($klein !== '' ? ' has-' . sanitize_title($klein) . '-font-size' : '');
+        return 'mymmo-sk-noot' . ($klein !== '' ? ' has-' . $klein . '-font-size' : '');
+    }
+
+    /** De slug van de themamaat die het dichtst bij 12px (0,75rem) ligt. */
+    public static function klein_slug(): string {
+        if (!function_exists('wp_get_global_settings')) {
+            return '';
+        }
+
+        $lagen = wp_get_global_settings(['typography', 'fontSizes']);
+        $beste = '';
+        $afstand = INF;
+        foreach (['default', 'theme', 'custom'] as $laag) {
+            foreach ((is_array($lagen[$laag] ?? null) ? $lagen[$laag] : []) as $rij) {
+                $slug = sanitize_title((string) ($rij['slug'] ?? ''));
+                $rem  = self::naar_rem((string) ($rij['size'] ?? ''));
+                if ($slug === '' || $rem === null) {
+                    continue;
+                }
+                $d = abs($rem - 0.75);
+                if ($d < $afstand) {
+                    $afstand = $d;
+                    $beste   = $slug;
+                }
+            }
+        }
+
+        return $beste;
+    }
+
+    /**
+     * De eerste maat in een waarde als "0.875rem", "14px" of
+     * "clamp(0.875rem, ..., 1rem)", in rem. Null als er geen in staat.
+     */
+    private static function naar_rem(string $maat): ?float {
+        if (!preg_match('/(\d*\.?\d+)\s*(px|rem|em)/i', $maat, $m)) {
+            return null;
+        }
+        $getal = (float) $m[1];
+
+        return strtolower($m[2]) === 'px' ? $getal / 16 : $getal;
     }
 
     /**
