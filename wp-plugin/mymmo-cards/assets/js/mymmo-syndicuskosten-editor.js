@@ -197,11 +197,12 @@
     );
   }
 
-  function tegel(label) {
+  function tegel(label, winnaar) {
     return el(
       'div',
-      { className: 'mymmo-sk-tegel' },
-      el('p', { className: 'mymmo-sk-tegellabel' }, el('span', {}, label)),
+      { className: 'mymmo-sk-tegel' + (winnaar ? ' is-winnaar' : '') },
+      el('p', { className: 'mymmo-sk-tegellabel' }, el('span', {}, label),
+        winnaar ? el('span', { className: 'mymmo-sk-badge' }, 'Past het best') : null),
       el('p', { className: 'mymmo-sk-tegeltekst' }, 'Het bedrag verschijnt na stap 3.')
     );
   }
@@ -278,6 +279,7 @@
       groot: { type: 'string', default: '' },
       vlak: { type: 'string', default: 'grijs' },
       achtergrond: { type: 'string', default: '' },
+      accent: { type: 'string', default: '' },
       opvulling: { type: 'string', default: 'normaal' }
     },
 
@@ -290,8 +292,9 @@
 
       var blockProps = useBlockProps({
         className: 'mymmo-sk mymmo-sk--pad-' + (a.opvulling || 'normaal')
-          + ' mymmo-sk--vlak-' + (a.vlak === 'wit' ? 'wit' : 'grijs'),
-        style: { '--mk-sk-bg': kleurCss(a.achtergrond) }
+          + ' mymmo-sk--vlak-' + (a.vlak === 'wit' ? 'wit' : 'grijs')
+          + (a.accent ? ' mymmo-sk--accent' : ''),
+        style: { '--mk-sk-bg': kleurCss(a.achtergrond), '--mk-sk-accent': kleurCss(a.accent) }
       });
 
       var uitkomsten = binnenProps({ className: 'mymmo-sk-uitkomsten mymmo-sk-uitkomsten-editor' }, {
@@ -305,9 +308,9 @@
         { className: 'mymmo-sk-resultaat' },
         el('div', { className: 'mymmo-sk-cijfers' },
           el('div', { className: 'mymmo-sk-tegels' },
-            tegel('Wat jullie nu betalen'), tegel('Met Syndicoach'), tegel('Zelf beheren met OpenVME'))),
+            tegel('Wat jullie nu betalen'), tegel('Met Syndicoach', true), tegel('Zelf beheren met OpenVME'))),
         el('div', uitkomsten.props, uitkomsten.kinderen),
-        a.bron ? el('p', { className: 'mymmo-sk-noot' }, a.bron) : null,
+        a.bron ? el('p', { className: 'mymmo-sk-noot' + (K.groottes && K.groottes.length ? ' has-' + K.groottes[0].slug + '-font-size' : '') }, a.bron) : null,
         el('div', { className: 'mymmo-sk-knoppen' }, el('span', { className: 'mymmo-sk-terug' }, 'Opnieuw vergelijken'))
       );
 
@@ -379,6 +382,16 @@
               value: naarHex(palet, a.achtergrond),
               disableCustomColors: true,
               onChange: function (hex) { zet({ achtergrond: hex ? naarSlug(palet, hex) : '' }); }
+            })
+          ),
+          el(
+            BaseControl,
+            { label: 'Accentkleur', help: 'Het label "Past het best", de omkaderde tegel, de voortgang en de gekozen knop. Kies een lichte kleur: de tekst op het label blijft donker. Leeg = de focuskleur.', __nextHasNoMarginBottom: true },
+            el(ColorPalette, {
+              colors: palet,
+              value: naarHex(palet, a.accent),
+              disableCustomColors: true,
+              onChange: function (hex) { zet({ accent: hex ? naarSlug(palet, hex) : '' }); }
             })
           ),
           el(SelectControl, {
