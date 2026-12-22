@@ -479,6 +479,12 @@ Uitzetten per site: `define('MYMMO_CARDS_GEEN_AUTO_UPDATE', true);` in
 
 ## Versies
 
+**1.18.3** — **Syndicuskosten-vergelijker: bron onder de knop weer klein**
+(vraag David). 1.18.2 nam de eerste lettergrootte van het thema als de
+kleinste, maar op syndicoach.be staat de grootste eerst: de bron stond
+reusachtig. Nu kiest het blok de themamaat die het dichtst bij 12px ligt, op de
+maat zelf en niet op de volgorde.
+
 **1.18.2** — **Syndicuskosten-vergelijker: eindscherm** (vraag David).
 "Past het best" is een gevulde pil in de accentkleur. Die kleur kies je in de
 zijbalk (Uitzicht, Accentkleur) uit het palet van het thema; ze geldt ook voor

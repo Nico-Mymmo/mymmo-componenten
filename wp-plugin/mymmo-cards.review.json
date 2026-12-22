@@ -1,8 +1,8 @@
 {
   "plugin": "mymmo-cards",
-  "versie": "1.18.2",
-  "hash": "895de8799007510b",
-  "datum": "2026-12-22T10:27:05.000Z",
+  "versie": "1.18.3",
+  "hash": "a5874f5b5a718b00",
+  "datum": "2026-12-22T10:40:19.000Z",
   "door": "Claude",
-  "samenvatting": "Syndicuskosten-vergelijker 1.18.2: label Past het best als gevulde pil in een accentkleur uit het palet (een accent voor label, tegel, voortgang en keuze), zinnen onder de tegels als lijst, bron in de kleinste themagrootte. Contrast label: donkere tekst op lichte paletkleur, witte op de focuskleur."
+  "samenvatting": "Syndicuskosten-vergelijker 1.18.3: bron onder de knop in de themamaat die het dichtst bij 12px ligt (gekozen op maat, niet op volgorde). Geen eigen typografie."
 }
