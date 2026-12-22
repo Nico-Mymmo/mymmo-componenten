@@ -26,6 +26,9 @@
      ruimte van de huisstijl, die voor de opvulling van een vlak is. */
   --mk-sk-kier: 0.5rem;
   --mk-sk-pil: 1rem;
+  /* De ene accentkleur: uit de zijbalk (een kleur van het palet), anders de
+     focuskleur van de huisstijl. */
+  --mk-sk-accent-kleur: var(--mk-sk-accent, var(--mymmo-kleur-focus));
 }
 
 .mymmo-sk.mymmo-sk--pad-krap { --mk-pad: var(--mymmo-ruimte-krap); }
@@ -99,7 +102,7 @@
 }
 
 .mymmo-sk .mymmo-sk-streep.is-af {
-  background-color: var(--mymmo-kleur-focus);
+  background-color: var(--mk-sk-accent-kleur);
 }
 
 /* ── Een vraag ────────────────────────────────────────────────────────────── */
@@ -199,7 +202,7 @@
 
 .mymmo-sk .mymmo-sk-optie:hover,
 .mymmo-sk .mymmo-sk-optie[aria-pressed="true"] {
-  border-color: var(--mymmo-kleur-focus);
+  border-color: var(--mk-sk-accent-kleur);
 }
 
 /* ── Stap 3: voor wie, en het bedrag ──────────────────────────────────────── */
@@ -222,7 +225,7 @@
 }
 
 .mymmo-sk .mymmo-sk-schakelknop[aria-pressed="true"] {
-  border-color: var(--mymmo-kleur-focus);
+  border-color: var(--mk-sk-accent-kleur);
 }
 
 .mymmo-sk .mymmo-sk-veld {
@@ -330,7 +333,7 @@
 /* De tegel die het best past: de rand in de kleur van de focusring, zoals de
    omkaderde tegel van de offerte. Even dik, enkel een andere kleur. */
 .mymmo-sk .mymmo-sk-tegel.is-winnaar {
-  border-color: var(--mymmo-kleur-focus);
+  border-color: var(--mk-sk-accent-kleur);
 }
 
 .mymmo-sk .mymmo-sk-tegellabel {
@@ -342,9 +345,25 @@
 }
 
 .mymmo-sk .mymmo-sk-badge {
-  padding: 0 var(--mk-sk-kier);
-  border: var(--mymmo-rand) solid var(--mymmo-kleur-focus);
+  padding: calc(var(--mk-sk-kier) / 2) var(--mk-sk-pil);
   border-radius: var(--mymmo-afronding-rond);
+  background-color: var(--mk-sk-accent-kleur);
+  /* Zonder gekozen kleur is het label de donkere focuskleur: dan witte tekst.
+     Met een (lichte) kleur uit het palet blijft de tekst die van het vak. */
+  color: var(--mymmo-kleur-pagina);
+}
+
+.mymmo-sk.mymmo-sk--accent .mymmo-sk-badge {
+  color: inherit;
+}
+
+/* De zinnen onder de tegels (opstart, marktband): een lijst met bolletjes. */
+.mymmo-sk .mymmo-sk-zinnen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mk-sk-kier);
+  margin: 0;
+  padding-inline-start: var(--mk-sk-pil);
 }
 
 .mymmo-sk .mymmo-sk-tegeltekst {

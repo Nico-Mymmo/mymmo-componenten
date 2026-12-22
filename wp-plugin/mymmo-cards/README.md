@@ -479,6 +479,14 @@ Uitzetten per site: `define('MYMMO_CARDS_GEEN_AUTO_UPDATE', true);` in
 
 ## Versies
 
+**1.18.2** — **Syndicuskosten-vergelijker: eindscherm** (vraag David).
+"Past het best" is een gevulde pil in de accentkleur. Die kleur kies je in de
+zijbalk (Uitzicht, Accentkleur) uit het palet van het thema; ze geldt ook voor
+de omkaderde tegel, de voortgang en de gekozen knop, zodat er een accentkleur
+blijft. Leeg = de focuskleur, zoals voordien. De zinnen onder de tegels
+(opstart, marktband) zijn een lijst met bolletjes. De bron onder de knop staat
+in de kleinste lettergrootte van het thema.
+
 **1.18.1** — **Syndicuskosten-vergelijker: een stap per keer, en de echte
 prijs van Syndicoach** (vraag David). De drie vragen staan niet meer tegelijk
 op het scherm: "Stap x van 3" met drie streepjes, een vraag per keer, "Vorige"

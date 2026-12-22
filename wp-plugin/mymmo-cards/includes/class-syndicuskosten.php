@@ -177,6 +177,9 @@ final class Mymmo_Cards_Syndicuskosten {
             'groot'           => ['type' => 'string', 'default' => ''],
             'vlak'            => ['type' => 'string', 'default' => 'grijs'],
             'achtergrond'     => ['type' => 'string', 'default' => ''],
+            // De accentkleur (slug uit het palet): het label "Past het best", de
+            // omkaderde tegel, de voortgang, de gekozen knop. Leeg = de focuskleur.
+            'accent'          => ['type' => 'string', 'default' => ''],
             'opvulling'       => ['type' => 'string', 'default' => 'normaal'],
         ];
     }
@@ -217,6 +220,11 @@ final class Mymmo_Cards_Syndicuskosten {
         if ($bg !== '') {
             $stijl[] = '--mk-sk-bg:' . $bg;
         }
+        $accent = mymmo_cards_color((string) ($attrs['accent'] ?? ''));
+        if ($accent !== '') {
+            $stijl[] = '--mk-sk-accent:' . $accent;
+            $klassen[] = 'mymmo-sk--accent';
+        }
 
         $id = function_exists('wp_unique_id') ? wp_unique_id('mymmo-sk-') : 'mymmo-sk-' . wp_rand();
 
@@ -256,11 +264,13 @@ final class Mymmo_Cards_Syndicuskosten {
             . self::tegel('syndicoach', 'Met Syndicoach', $bedrag)
             . self::tegel('openvme', 'Zelf beheren met OpenVME', $bedrag)
             . '</div>'
-            . '<p class="mymmo-sk-zin" data-sk-rij="opstart" hidden><span data-sk="opstart"></span></p>'
-            . '<p class="mymmo-sk-zin" data-sk-rij="markt" hidden><span data-sk="markt"></span></p>'
+            . '<ul class="mymmo-sk-zinnen">'
+            . '<li class="mymmo-sk-zin" data-sk-rij="opstart" hidden><span data-sk="opstart"></span></li>'
+            . '<li class="mymmo-sk-zin" data-sk-rij="markt" hidden><span data-sk="markt"></span></li>'
+            . '</ul>'
             . '</div>'
             . '<div class="mymmo-sk-uitkomsten">' . $uitkomsten . '</div>'
-            . ($bron !== '' ? '<p class="mymmo-sk-noot">' . esc_html($bron) . '</p>' : '')
+            . ($bron !== '' ? '<p class="' . esc_attr(self::klein_klassen()) . '">' . esc_html($bron) . '</p>' : '')
             . '<div class="mymmo-sk-knoppen"><button type="button" class="mymmo-sk-terug" data-sk="opnieuw">Opnieuw vergelijken</button></div>'
             . '</div>'
             . '</div>';
@@ -362,6 +372,18 @@ final class Mymmo_Cards_Syndicuskosten {
         return '<div class="mymmo-sk-uitkomst mymmo-sk-uitkomst--' . esc_attr($soort) . '" data-uitkomst="' . esc_attr($soort) . '" hidden>'
             . $content
             . '</div>';
+    }
+
+    /**
+     * De klassen van de bron onder de knop: de kleinste lettergrootte van het
+     * thema (David, 2026-12-22: "copy onder de knop kleiner"). Hier staat geen
+     * maat: het thema beslist hoe klein.
+     */
+    private static function klein_klassen(): string {
+        $groottes = array_column(Mymmo_Cards_Stappen::lettergroottes(), 'slug');
+        $klein    = $groottes === [] ? '' : (string) reset($groottes);
+
+        return 'mymmo-sk-noot' . ($klein !== '' ? ' has-' . sanitize_title($klein) . '-font-size' : '');
     }
 
     /**
